@@ -35,6 +35,7 @@ don't remove old entries.
 | 2026-09-18 | "Value" engine is a price-reversal proxy until real fundamentals exist; every value trial carries value_proxy |
 | 2026-09-18 | DSR headline uses RAW trial count by default; effective-N DSR is always reported beside it, never substituted silently |
 | 2026-09-18 | Sharpe unit is explicit everywhere: `sharpe_basis` column in DB, `sharpe_basis` arg on DSR, `get_dsr_inputs()` is the only sanctioned path from log to DSR |
+| 2026-09-30 | Docs describe real code behavior; the code is the source of truth over design-time docs |
 
 ## Open questions
 
@@ -43,10 +44,24 @@ Things not yet decided — resolve before the phase that needs them.
 - Engine now real but crude (no costs, theoretical shorts). Next: long-only + cost_bps.
 - Survivorship bias in universe.yaml; psxdata has no point-in-time index membership.
 - Will the green/yellow/red thresholds need recalibrating once real trial data exists?
+- PBO silently drops misaligned dates (documented as a Known gap in
+  DATA_CONTRACT.md). Plan: warn with the dropped count, raise if more
+  than ~10% of rows are lost. Needs a test with a known answer.
 
 ## Session log
 
 Newest entry on top.
+
+### 2026-09-30 — Docs sync + accidental Phase 1 rebuild reverted (chat + Claude Code, session 10)
+A stale ROADMAP.md (all boxes unticked) made a fresh prompt rebuild
+trial_log.py from scratch. That removed the old function API and dropped
+tests to 63. Reverted with: git restore --source=HEAD --staged --worktree
+overfitting_detector/ -> back to 89 tests. Then synced ROADMAP.md (built
+through Phase 11, phase order matches phases.md), README roadmap
+(dashboard ticked) and DATA_CONTRACT.md (rewritten to match the code:
+trials + trial_returns, sharpe_ratio yearly, health-report JSON copied
+from report.py). Docs only, no .py touched. Lesson: read memory.md
+before any "start building" prompt.
 
 ### 2026-09-18 — Phase 11: signed eff-N, PBO diagnosis, value proxy, combo sweep (Claude Code, session 9)
 effective_num_trials now signed (1 - corr), |corr| via signed=False; eff N
