@@ -270,7 +270,7 @@ Defaults, not law — override via the `thresholds` argument of `generate_health
 - [x] `report.py` + tests
 - [x] End-to-end example on synthetic data
 - [x] Wire up a real PSX momentum engine (crude) — see docs/LIMITATIONS.md
-- [ ] Streamlit "Backtest Health" dashboard panel
+- [x] Streamlit "Backtest Health" dashboard panel
 
 ---
 

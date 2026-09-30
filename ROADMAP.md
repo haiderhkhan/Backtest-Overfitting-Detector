@@ -1,12 +1,19 @@
 # Roadmap
 
-Rule: nothing gets built without explicit permission.
+**Current status:** Built through Phase 11. 89 tests. Do not rebuild existing modules.
 
-- [ ] Phase 0: docs (this set) + repo setup
-- [ ] Phase 1: trial_log.py + tests
-- [ ] Phase 2: deflated_sharpe.py + tests (hand-calculated check)
-- [ ] Phase 3: walk_forward.py + tests
-- [ ] Phase 4: generate variant strategies (needed before PBO)
-- [ ] Phase 5: pbo.py + tests (synthetic data with known answer)
-- [ ] Phase 6: report.py + end-to-end usage example
-- [ ] Phase 7: hand off data contract to Streamlit panel
+Rule: nothing gets built without explicit permission.
+Phase order and details match phases.md.
+
+- [x] Phase 0: docs (this set) + repo setup
+- [x] Phase 1: trial_log.py + tests
+- [x] Phase 2: deflated_sharpe.py + tests (hand-calculated check)
+- [x] Phase 3: pbo.py + tests (synthetic data with known answer)
+- [x] Phase 4: walk_forward.py + tests
+- [x] Phase 5: report.py + tests (health report)
+- [x] Phase 6: end-to-end usage example (synthetic variant strategies)
+- [x] Phase 7: Streamlit "Backtest Health" panel
+- [x] Phase 8: real PSX data + crude momentum engine (90-config sweep)
+- [x] Phase 9: engine realism: costs, long-only, direction (v2 grid)
+- [x] Phase 10: effective-N trial count + executable-only sweep (v3)
+- [x] Phase 11: signed effective-N, PBO diagnosis, value proxy (v4/v5)
