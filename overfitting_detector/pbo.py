@@ -29,26 +29,44 @@ MIN_ROWS_PER_CHUNK = 15
 def compute_pbo(
     strategy_returns_matrix: pd.DataFrame,
     num_partitions: int = 16,
+    max_drop_fraction: float = 0.10,
 ) -> dict:
     """CSCV probability of backtest overfitting.
 
     strategy_returns_matrix: T periods (rows) x N strategies (columns).
                              Usually one tagged group from the trial log.
     num_partitions:          S, must be even. 16 -> C(16, 8) = 12870 splits.
+    max_drop_fraction:       dates where any strategy is NaN are dropped.
+                             Any drop warns; a drop fraction strictly above
+                             this raises ValueError.
 
     Returns pbo, the per-split logits (lambdas) and relative ranks (omegas)
     for plotting, num_combinations, and warnings.
     """
     if num_partitions < 2 or num_partitions % 2:
         raise ValueError("num_partitions must be an even integer >= 2")
+    rows_before = len(strategy_returns_matrix)
     M = strategy_returns_matrix.dropna(how="any")
     T, N = M.shape
+    dropped = rows_before - T
+    drop_fraction = dropped / rows_before if rows_before else 0.0
+    if drop_fraction > max_drop_fraction:
+        raise ValueError(
+            f"{dropped} of {rows_before} dates ({drop_fraction:.1%}) have a missing "
+            f"return in some strategy, above max_drop_fraction={max_drop_fraction:.1%}; "
+            "a trial likely has a shorter history than the rest"
+        )
     if N < 2:
         raise ValueError("need at least 2 strategies to compare")
     if T < num_partitions:
         raise ValueError(f"only {T} rows for {num_partitions} partitions")
 
     warnings: list[str] = []
+    if dropped:
+        warnings.append(
+            f"dropped {dropped} of {rows_before} dates ({drop_fraction:.1%}) "
+            "where some strategy had no return; PBO ran on the rest"
+        )
     if N < MIN_STRATEGIES:
         warnings.append(f"only {N} strategies (< {MIN_STRATEGIES}); PBO is coarse")
     rows_per_chunk = T // num_partitions

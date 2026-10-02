@@ -17,13 +17,15 @@ indexed by week-ending date. It is stored as:
 - Rows = period_end_date, columns = trial_id, values = return_value.
 - Trials with different dates: a trial missing a date gets NaN there.
   `compute_pbo()` then drops every date where ANY trial is NaN
-  (`dropna(how="any")`) and carries on, with no warning.
+  (`dropna(how="any")`).
+- Any drop adds a warning: "dropped X of Y dates (Z%)".
+- If the dropped fraction is strictly above `max_drop_fraction`
+  (default 0.10), `compute_pbo()` raises `ValueError`. Exactly 10% warns.
 - After dropping, rows must be at least `num_partitions` (default 16),
   else `compute_pbo()` raises. Fewer than 15 rows per chunk only warns.
 
-> **Known gap:** dropping misaligned dates is silent. If one trial has a
-> short history, PBO quietly runs on far fewer weeks than expected.
-> It should warn (say how many dates were dropped) or raise.
+> **Fixed (2026-09-30):** dropping misaligned dates used to be silent.
+> It now always warns with the count and %, and raises above the threshold.
 
 ## Trial log record — table `trials`
 Summary stats are computed inside `log_trial()` from the returns.

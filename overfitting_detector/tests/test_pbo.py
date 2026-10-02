@@ -49,3 +49,40 @@ def test_odd_partitions_rejected():
 def test_few_strategies_warns():
     out = compute_pbo(_matrix(160, 3, seed=4), num_partitions=4)
     assert any("strategies" in w for w in out["warnings"])
+
+
+def _with_short_history(n_missing):
+    # 100 weekly dates, 5 strategies; strategy s2 starts n_missing weeks late
+    M = _matrix(100, 5, seed=5)
+    M.iloc[:n_missing, 2] = np.nan
+    return M
+
+
+def test_aligned_matrix_has_no_drop_warning():
+    out = compute_pbo(_with_short_history(0), num_partitions=4)
+    assert out["warnings"] == []
+
+
+def test_small_drop_warns_with_count_and_percent():
+    out = compute_pbo(_with_short_history(5), num_partitions=4)
+    assert any("5 of 100" in w and "5.0%" in w for w in out["warnings"])
+
+
+def test_large_drop_raises():
+    with pytest.raises(ValueError, match="20 of 100"):
+        compute_pbo(_with_short_history(20), num_partitions=4)
+
+
+def test_drop_exactly_at_threshold_warns_not_raises():
+    # rule: raise only when drop fraction is strictly ABOVE max_drop_fraction
+    out = compute_pbo(_with_short_history(10), num_partitions=4)
+    assert any("10 of 100" in w and "10.0%" in w for w in out["warnings"])
+
+
+def test_pbo_on_aligned_rows_unchanged():
+    # known answer: same as running on the matrix with those 5 dates removed by hand
+    M = _with_short_history(5)
+    expected = compute_pbo(M.iloc[5:], num_partitions=4)
+    got = compute_pbo(M, num_partitions=4)
+    assert got["pbo"] == expected["pbo"]
+    assert got["lambdas"] == expected["lambdas"]
