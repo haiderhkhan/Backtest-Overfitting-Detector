@@ -102,3 +102,58 @@ def test_why_yellow_when_winner_beats_bar_but_not_enough():
 @pytest.mark.parametrize("grade", ["green", "unknown"])
 def test_no_why_sentence_for_green_or_unknown(grade):
     assert f.dsr_why({"grade": grade, "details": {"overfitting_gap": -1.0}}) is None
+
+
+def test_effective_n_caption_from_report():
+    assert f.effective_n_caption(V5_DSR["details"]) == "14 independent bets after merging near-duplicate strategies"
+    assert f.effective_n_caption({"num_trials_effective": None}) is None
+
+
+# --- PBO tab ---
+
+from dashboard.charts import lambda_bins  # noqa: E402
+
+V5_PBO = V5["metrics"]["pbo"]
+
+
+def test_lambda_bins_known_answer():
+    bins = lambda_bins([-1.2, -0.3, -0.1, 0.0, 0.4, 1.6])
+    assert [(b["start"], b["end"], b["count"], b["worse"]) for b in bins] == [
+        (-1.5, -1.0, 1, True), (-1.0, -0.5, 0, True), (-0.5, 0.0, 2, True),
+        (0.0, 0.5, 2, False),  # lambda == 0 is not "worse": pbo.py counts lambda < 0
+        (0.5, 1.0, 0, False), (1.0, 1.5, 0, False), (1.5, 2.0, 1, False),
+    ]
+    assert lambda_bins([]) == []
+
+
+def test_v5_fixture_bins_keep_every_lambda_and_match_pbo():
+    d = V5_PBO["details"]
+    bins = lambda_bins(d["lambdas"])
+    assert sum(b["count"] for b in bins) == d["num_combinations"] == 70
+    assert sum(b["count"] for b in bins if b["worse"]) == 28
+
+
+def test_v5_fixture_negative_share_equals_report_pbo():
+    d = V5_PBO["details"]
+    x = sum(1 for lam in d["lambdas"] if lam < 0)
+    assert (x, d["num_combinations"]) == (28, 70)
+    assert x / d["num_combinations"] == pytest.approx(V5_PBO["value"])  # 0.40, not forced
+
+
+def test_v5_fixture_lambdas_stay_inside_ln_n_bound():
+    import math
+    d = V5_PBO["details"]
+    assert max(abs(lam) for lam in d["lambdas"]) <= math.log(d["num_strategies"])
+
+
+def test_pbo_worse_sentence():
+    assert f.pbo_worse_sentence(V5_PBO["details"]) == (
+        "In 28 of 70 splits the winner did worse than average on unseen data."
+    )
+    assert f.pbo_worse_sentence({"lambdas": [], "num_combinations": 70}) is None
+
+
+def test_lambda_bound_caption_uses_ln_n_and_needs_two_strategies():
+    assert f.lambda_bound_caption(256).startswith(
+        "Highest possible value with 256 strategies is ln(256) = 5.55")
+    assert f.lambda_bound_caption(1) is None and f.lambda_bound_caption(None) is None

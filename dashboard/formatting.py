@@ -222,3 +222,35 @@ def dsr_why(metric: dict) -> str | None:
                 f"the best Sharpe you would expect from {n} trials with no skill at all.")
     return (f"Why {grade}: the winner's Sharpe ({sr}) beats the luck-only bar ({luck}) "
             f"for {n} trials, but not by enough to rule out luck.")
+
+
+def effective_n_caption(details: dict) -> str | None:
+    n = details.get("num_trials_effective")
+    return None if is_missing(n) else f"{format_value(n, 0)} independent bets after merging near-duplicate strategies"
+
+
+# --- PBO tab ---
+
+NO_DIFF_EXPLAINED = (
+    "The strategies behave too alike for PBO to tell them apart. "
+    "Treat this as no evidence, not as safe."
+)
+
+
+def pbo_worse_sentence(details: dict) -> str | None:
+    """X = splits where lambda < 0, the same rule pbo.py uses for PBO itself."""
+    lambdas, combos = details.get("lambdas"), details.get("num_combinations")
+    if not lambdas or is_missing(combos):
+        return None
+    x = sum(1 for lam in lambdas if lam < 0)
+    return f"In {x} of {format_value(combos, 0)} splits the winner did worse than average on unseen data."
+
+
+def lambda_bound_caption(num_strategies) -> str | None:
+    """lambda = ln(r / (N + 1 - r)) for OOS rank r in 1..N (pbo.py), so it
+    runs from -ln(N) (worst out of sample) to +ln(N) (best out of sample)."""
+    if is_missing(num_strategies) or num_strategies < 2:
+        return None
+    b = math.log(num_strategies)
+    return (f"Highest possible value with {num_strategies} strategies is ln({num_strategies}) = {b:.2f} "
+            f"(the in-sample winner is also best out of sample); lowest is -{b:.2f}.")

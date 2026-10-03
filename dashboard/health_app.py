@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from dashboard import data  # noqa: E402
-from dashboard.health_panel import render_dsr_tab, render_health_panel, render_ledger  # noqa: E402
+from dashboard.health_panel import render_dsr_tab, render_health_panel, render_ledger, render_pbo_tab  # noqa: E402
 
 DEFAULT_REPORT = ROOT / "dashboard" / "tests" / "fixtures" / "v5_report.json"
 
@@ -57,11 +57,13 @@ tag = report.get("tag")
 # DB readable but tag absent -> 0, which correctly trips the mismatch note
 ledger_count = counts.get(tag, 0) if counts is not None and tag else None
 
-health_tab, dsr_tab, ledger_tab = st.tabs(["Health", "DSR", "Trial ledger"])
+health_tab, dsr_tab, pbo_tab, ledger_tab = st.tabs(["Health", "DSR", "PBO", "Trial ledger"])
 with health_tab:
     render_health_panel(report, ledger_count)
 with dsr_tab:
     render_dsr_tab(report)
+with pbo_tab:
+    render_pbo_tab(report)
 with ledger_tab:
     if counts is None:
         st.info("No trial database to show.")

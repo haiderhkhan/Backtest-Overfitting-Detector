@@ -13,14 +13,18 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import dsr_chart_data
+from dashboard.charts import dsr_chart_data, lambda_bins
 from dashboard.formatting import (
     card_model,
     collect_warnings,
     context_strip,
     count_mismatch_note,
+    NO_DIFF_EXPLAINED,
     dsr_dual_lines,
     dsr_why,
+    effective_n_caption,
+    lambda_bound_caption,
+    pbo_worse_sentence,
     format_value,
     grade_color,
     grade_emoji,
@@ -172,8 +176,12 @@ def render_dsr_tab(report: dict) -> None:
         st.markdown(f"**{why}**")
 
     st.subheader("Both trial counts, side by side")
-    for line in dsr_dual_lines(d):
+    raw_line, eff_line = dsr_dual_lines(d)
+    for line in (raw_line, eff_line):
         st.markdown(f"- {line['text']}" + ("  ← **headline** (num_trials_mode)" if line["headline"] else ""))
+    cap = effective_n_caption(d)
+    if cap:
+        st.caption(cap)
 
     chart = dsr_chart_data(d)
     st.subheader(f"Winner's Sharpe vs the luck-only bar ({chart['unit']})")
@@ -186,3 +194,43 @@ def render_dsr_tab(report: dict) -> None:
         )
         st.altair_chart(bars, width="stretch")
         st.caption(f"Gap (winner minus luck-only bar): {chart['gap']:+.3f} {chart['unit']}")
+
+
+def render_pbo_tab(report: dict) -> None:
+    """PBO tab. Warnings and verdict are shown exactly as the report wrote them."""
+    m = report["metrics"]["pbo"]
+    d = m.get("details") or {}
+    for w in m.get("warnings", []):
+        st.warning(w, icon="⚠️")  # raw text: the alignment note is the only source of the weeks used
+    st.markdown(f"**{m.get('verdict', '')}**")
+    dx = m.get("diagnosis")
+    st.markdown(f"Diagnosis: `{dx}`")
+    if dx == "no_differentiation":
+        st.info(NO_DIFF_EXPLAINED)
+
+    reason = card_model("pbo", m)["reason"]  # "Needs at least 2 strategies." etc.
+    if reason:
+        st.warning(reason)
+        return
+    sentence = pbo_worse_sentence(d)
+    if sentence:
+        st.markdown(sentence)
+    bins = lambda_bins(d.get("lambdas") or [])
+    if not bins:
+        st.info("No lambda values in the report.")
+        return
+    df = pd.DataFrame(bins)
+    df["side"] = df["worse"].map({True: "winner below median OOS", False: "winner at/above median OOS"})
+    bars = alt.Chart(df).mark_bar().encode(
+        x=alt.X("start:Q", bin="binned", title="λ (logit of the in-sample winner's out-of-sample rank)"),
+        x2="end:Q",
+        y=alt.Y("count:Q", title="splits"),
+        color=alt.Color("side:N", title=None, scale=alt.Scale(
+            domain=["winner below median OOS", "winner at/above median OOS"],
+            range=[grade_color("red"), grade_color("unknown")])),
+    )
+    zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="black", strokeWidth=2).encode(x="x:Q")
+    st.altair_chart(bars + zero, width="stretch")
+    bound = lambda_bound_caption(d.get("num_strategies"))
+    if bound:
+        st.caption(bound)

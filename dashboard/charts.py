@@ -6,6 +6,9 @@ Nothing is re-graded and units are never converted here.
 
 from __future__ import annotations
 
+import math
+from collections import Counter
+
 from dashboard.formatting import ANNUALIZED_UNAVAILABLE, format_value, is_missing, sharpe_pair
 
 
@@ -28,3 +31,23 @@ def dsr_chart_data(details: dict) -> dict:
         "gap": raw - bar,
         "note": None if unit == "annualized" else ANNUALIZED_UNAVAILABLE,
     }
+
+
+LAMBDA_BIN_WIDTH = 0.5  # edges sit on multiples of this, so 0 is always an edge
+
+
+def lambda_bins(lambdas: list[float], width: float = LAMBDA_BIN_WIDTH) -> list[dict]:
+    """Fixed-width histogram of PBO lambdas, empty bins kept, no smoothing.
+
+    Bins are [start, end). Because 0 is an edge, every bin is wholly
+    "worse" (end <= 0: winner below the OOS median) or not.
+    """
+    if not lambdas:
+        return []
+    ks = [math.floor(lam / width) for lam in lambdas]
+    counts = Counter(ks)
+    return [
+        {"start": round(k * width, 10), "end": round((k + 1) * width, 10),
+         "count": counts[k], "worse": (k + 1) * width <= 0}
+        for k in range(min(ks), max(ks) + 1)
+    ]
