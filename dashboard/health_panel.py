@@ -31,7 +31,6 @@ from dashboard.formatting import (
     fold_table,
     lambda_bound_caption,
     pbo_worse_sentence,
-    format_value,
     grade_color,
     grade_emoji,
     has_insufficient_history,
