@@ -250,3 +250,23 @@ def test_old_caution_banner_content_is_all_on_cards_and_overview():
             assert msg in overview
             assert msg in f.card_model(name, rep["metrics"][name])["warnings"]
     assert f.warnings_heading(_report()).startswith("Insufficient history")
+
+
+# --- the line that replaces the old caution banner ---
+
+def test_above_tabs_line_for_v5_keeps_heading_and_points_to_overview():
+    rep = json.loads(V5.read_text(encoding="utf-8"))
+    assert f.overview_indicator(rep) == "4 data warnings, see Overview"
+    assert f.above_tabs_warning(rep) == "Warnings — read the verdict with care. 4 data warnings, see Overview."
+
+
+def test_above_tabs_line_cases():
+    rep = _make()
+    assert f.above_tabs_warning(rep) is None and f.overview_indicator(rep) is None  # nothing to warn about
+    rep["metrics"]["pbo"]["warnings"] = ["only 3 strategies (< 5); PBO is coarse"]
+    assert f.above_tabs_warning(rep) == "Insufficient history — read the verdict with care."  # cards hold the text
+    rep["data_warnings"] = ["one stale run"]
+    rep["sweep_warnings"] = ["aborted", "partial tag"]
+    assert f.overview_indicator(rep) == "1 data warning and 2 sweep warnings, see Overview"
+    rep["data_warnings"] = ["only 3 strategies (< 5); PBO is coarse"]  # already on the PBO card
+    assert f.overview_indicator(rep) == "2 sweep warnings, see Overview"

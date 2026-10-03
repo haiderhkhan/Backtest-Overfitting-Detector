@@ -343,3 +343,21 @@ def warnings_heading(report: dict) -> str:
     """Same heading the old caution banner used, so nothing is lost when it goes."""
     title = "Insufficient history" if has_insufficient_history(report) else "Warnings"
     return f"{title} — read the verdict with care."
+
+
+def overview_indicator(report: dict) -> str | None:
+    """'N data warnings, see Overview' for warnings that would otherwise be
+    visible only inside the Overview tab (data / sweep, not already on a card)."""
+    sources = [src for src, _ in combined_warnings(report)]
+    parts = [f"{n} {kind} warning{'' if n == 1 else 's'}"
+             for kind, n in (("data", sources.count("Data")), ("sweep", sources.count("Sweep"))) if n]
+    return f"{' and '.join(parts)}, see Overview" if parts else None
+
+
+def above_tabs_warning(report: dict) -> str | None:
+    """Replaces the old caution banner: keeps its heading above the tabs and
+    points to Overview-only warnings. Metric warnings sit on the cards."""
+    if not combined_warnings(report):
+        return None
+    ind = overview_indicator(report)
+    return warnings_heading(report) + (f" {ind}." if ind else "")

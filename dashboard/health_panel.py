@@ -15,10 +15,10 @@ import streamlit as st
 
 from dashboard.charts import dsr_chart_data, fold_chart_rows, lambda_bins
 from dashboard.formatting import (
+    above_tabs_warning,
     CARD_EXPLAINERS,
     HISTORY_NOTE,
     card_model,
-    collect_warnings,
     combined_warnings,
     context_strip,
     count_mismatch_note,
@@ -33,7 +33,6 @@ from dashboard.formatting import (
     pbo_worse_sentence,
     grade_color,
     grade_emoji,
-    has_insufficient_history,
     metric_title,
     threshold_caption,
     warnings_heading,
@@ -47,15 +46,6 @@ def _banner(text: str, color: str) -> None:
         f'border-radius:0.5rem;font-size:1.05rem;margin-bottom:1rem">{text}</div>',
         unsafe_allow_html=True,
     )
-
-
-def _caution_banner(report: dict) -> None:
-    warnings = collect_warnings(report)
-    if not warnings:
-        return
-    title = "Insufficient history" if has_insufficient_history(report) else "Data warnings"
-    lines = "".join(f"<li><b>{metric_title(m)}</b>: {w}</li>" for m, w in warnings)
-    _banner(f"⚠️ <b>{title} — read the verdict with care.</b><ul>{lines}</ul>", grade_color("yellow"))
 
 
 def _metric_card(name: str, m: dict, thresholds: dict, driven_by: str, report_thresholds: dict) -> None:
@@ -104,7 +94,9 @@ def render_health_panel(report: dict, ledger_count: int | None = None, threshold
     """Draw the whole panel from one report dict. Nothing is computed here.
     `ledger_count` = rows in the trial log for the report's tag (None = unknown).
     `thresholds` = slider cutoffs; they change captions only, never grades."""
-    _caution_banner(report)
+    line = above_tabs_warning(report)  # replaces the old caution banner (see test)
+    if line:
+        st.warning(line, icon="⚠️")
 
     overall = report["overall"]
     _banner(
