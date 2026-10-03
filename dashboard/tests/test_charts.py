@@ -148,7 +148,7 @@ def test_v5_fixture_lambdas_stay_inside_ln_n_bound():
 
 def test_pbo_worse_sentence():
     assert f.pbo_worse_sentence(V5_PBO["details"]) == (
-        "In 28 of 70 splits the winner did worse than average on unseen data."
+        "In 28 of 70 splits the winner ranked in the bottom half of strategies on unseen data."
     )
     assert f.pbo_worse_sentence({"lambdas": [], "num_combinations": 70}) is None
 
@@ -157,3 +157,61 @@ def test_lambda_bound_caption_uses_ln_n_and_needs_two_strategies():
     assert f.lambda_bound_caption(256).startswith(
         "Highest possible value with 256 strategies is ln(256) = 5.55")
     assert f.lambda_bound_caption(1) is None and f.lambda_bound_caption(None) is None
+
+
+# --- Walk-forward tab ---
+
+from dashboard.charts import fold_chart_rows  # noqa: E402
+
+V5_WF = V5["metrics"]["decay_ratio"]
+KNOWN_FOLDS = [
+    {"fold": 1, "is_start": "2019-10-04", "is_end": "2022-09-30", "oos_start": "2022-10-07",
+     "oos_end": "2023-03-31", "is_sharpe": 1.2, "oos_sharpe": 0.6, "is_max_drawdown": -0.1,
+     "oos_max_drawdown": -0.05},
+    {"fold": 2, "is_start": "2020-04-10", "is_end": "2023-03-31", "oos_start": "2023-04-07",
+     "oos_end": "2023-09-29", "is_sharpe": 0.8, "oos_sharpe": float("nan"), "is_max_drawdown": -0.2,
+     "oos_max_drawdown": -0.07},
+]
+
+
+def test_fold_table_from_known_folds_keeps_dates_as_given_and_labels_units():
+    table = f.fold_table(KNOWN_FOLDS)
+    assert len(table) == 2
+    row = table[0]
+    assert row["Fold"] == 1 and row["IS start"] == "2019-10-04" and row["OOS end"] == "2023-03-31"
+    assert all(isinstance(row[k], str) for k in ("IS start", "IS end", "OOS start", "OOS end"))
+    assert row["IS Sharpe (annualized)"] == 1.2 and row["OOS Sharpe (annualized)"] == 0.6
+    assert f.fold_table([]) == [] and f.fold_table(None) == []
+    assert f.fold_table([{"fold": 3}])[0]["IS start"] is None  # missing key -> None, not a made-up value
+
+
+def test_fold_chart_rows_skip_nan_never_zero():
+    rows = fold_chart_rows(KNOWN_FOLDS)
+    assert rows == [
+        {"fold": 1, "window": "In-sample", "sharpe": 1.2},
+        {"fold": 1, "window": "Out-of-sample", "sharpe": 0.6},
+        {"fold": 2, "window": "In-sample", "sharpe": 0.8},
+    ]
+
+
+def test_v5_fixture_folds_dates_unchanged_and_seven_rows():
+    folds = V5_WF["details"]["folds"]
+    table = f.fold_table(folds)
+    assert len(table) == V5_WF["details"]["num_folds"] == 7
+    assert [r["OOS start"] for r in table] == [fd["oos_start"] for fd in folds]
+    assert table[0]["OOS Sharpe (annualized)"] == pytest.approx(2.53, abs=0.01)
+    assert table[1]["OOS Sharpe (annualized)"] == pytest.approx(-0.91, abs=0.01)
+    assert len(fold_chart_rows(folds)) == 14
+
+
+def test_v5_fixture_decay_equals_mean_oos_over_mean_is():
+    folds = V5_WF["details"]["folds"]
+    mean_is = sum(fd["is_sharpe"] for fd in folds) / len(folds)
+    mean_oos = sum(fd["oos_sharpe"] for fd in folds) / len(folds)
+    assert mean_oos / mean_is == pytest.approx(V5_WF["value"], rel=1e-9)  # 0.633, not forced
+    assert V5_WF["value"] == pytest.approx(0.633, abs=0.001)
+
+
+def test_v5_fixture_decay_card_seven_folds_no_low_evidence():
+    c = f.card_model("decay_ratio", V5_WF)
+    assert c["sub_line"] == "7 folds" and not c["low_evidence"] and c["word"] == "WARN"

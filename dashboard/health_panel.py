@@ -13,16 +13,19 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import dsr_chart_data, lambda_bins
+from dashboard.charts import dsr_chart_data, fold_chart_rows, lambda_bins
 from dashboard.formatting import (
     card_model,
     collect_warnings,
     context_strip,
     count_mismatch_note,
+    FOLD_SHARPE_UNIT,
+    FOLD_SWING_NOTE,
     NO_DIFF_EXPLAINED,
     dsr_dual_lines,
     dsr_why,
     effective_n_caption,
+    fold_table,
     lambda_bound_caption,
     pbo_worse_sentence,
     format_value,
@@ -234,3 +237,46 @@ def render_pbo_tab(report: dict) -> None:
     bound = lambda_bound_caption(d.get("num_strategies"))
     if bound:
         st.caption(bound)
+
+
+def render_walk_forward_tab(report: dict) -> None:
+    """Walk-forward tab: the decay ratio first, then folds, then IS vs OOS per fold."""
+    m = report["metrics"]["decay_ratio"]
+    d = m.get("details") or {}
+    c = card_model("decay_ratio", m)
+    st.metric("Decay ratio (mean OOS Sharpe ÷ mean IS Sharpe)", c["value_text"])
+    st.markdown(f"{c['icon']} **{c['word']}**: {m.get('verdict', '')}")
+    st.caption(c["sub_line"])  # num_folds, never the duplicate n_folds
+    if c["low_evidence"]:
+        st.warning("Low evidence: fewer than 5 folds.")
+    if c["reason"]:
+        st.info(c["reason"])
+    for w in m.get("warnings", []):
+        st.warning(w)
+    st.info(FOLD_SWING_NOTE)
+
+    folds = d.get("folds") or []
+    if not folds:
+        st.info("No folds in the report.")
+        return
+    st.subheader("Folds")
+    sharpe_fmt = st.column_config.NumberColumn(format="%.2f")
+    dd_fmt = st.column_config.NumberColumn(format="%.3f")
+    st.dataframe(
+        pd.DataFrame(fold_table(folds)), hide_index=True, width="stretch",
+        column_config={
+            f"IS Sharpe ({FOLD_SHARPE_UNIT})": sharpe_fmt, f"OOS Sharpe ({FOLD_SHARPE_UNIT})": sharpe_fmt,
+            "IS max drawdown": dd_fmt, "OOS max drawdown": dd_fmt,
+        },
+    )
+
+    rows = fold_chart_rows(folds)
+    if rows:
+        st.subheader(f"In-sample vs out-of-sample Sharpe per fold ({FOLD_SHARPE_UNIT})")
+        bars = alt.Chart(pd.DataFrame(rows)).mark_bar().encode(
+            x=alt.X("fold:O", title="Fold"),
+            xOffset="window:N",
+            y=alt.Y("sharpe:Q", title=f"Sharpe ({FOLD_SHARPE_UNIT})"),
+            color=alt.Color("window:N", title=None),
+        )
+        st.altair_chart(bars, width="stretch")

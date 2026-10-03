@@ -243,7 +243,7 @@ def pbo_worse_sentence(details: dict) -> str | None:
     if not lambdas or is_missing(combos):
         return None
     x = sum(1 for lam in lambdas if lam < 0)
-    return f"In {x} of {format_value(combos, 0)} splits the winner did worse than average on unseen data."
+    return f"In {x} of {format_value(combos, 0)} splits the winner ranked in the bottom half of strategies on unseen data."
 
 
 def lambda_bound_caption(num_strategies) -> str | None:
@@ -254,3 +254,26 @@ def lambda_bound_caption(num_strategies) -> str | None:
     b = math.log(num_strategies)
     return (f"Highest possible value with {num_strategies} strategies is ln({num_strategies}) = {b:.2f} "
             f"(the in-sample winner is also best out of sample); lowest is -{b:.2f}.")
+
+
+# --- Walk-forward tab ---
+
+# walk_forward.py computes fold Sharpes with metrics.sharpe_annualized
+# (weekly Sharpe x sqrt(52)), so these are ANNUALIZED.
+FOLD_SHARPE_UNIT = "annualized"
+FOLD_SWING_NOTE = ("Each test window is short, so single folds swing a lot. "
+                   "Trust the average more than any one fold.")
+
+_FOLD_COLUMNS = {
+    "fold": "Fold",
+    "is_start": "IS start", "is_end": "IS end",
+    "oos_start": "OOS start", "oos_end": "OOS end",
+    "is_sharpe": f"IS Sharpe ({FOLD_SHARPE_UNIT})", "oos_sharpe": f"OOS Sharpe ({FOLD_SHARPE_UNIT})",
+    "is_max_drawdown": "IS max drawdown", "oos_max_drawdown": "OOS max drawdown",
+}
+
+
+def fold_table(folds: list[dict]) -> list[dict]:
+    """Folds with readable, unit-labelled column names. Values are passed
+    through untouched: dates stay the exact strings the report holds."""
+    return [{label: f.get(key) for key, label in _FOLD_COLUMNS.items()} for f in folds or []]

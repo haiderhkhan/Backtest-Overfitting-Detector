@@ -51,3 +51,14 @@ def lambda_bins(lambdas: list[float], width: float = LAMBDA_BIN_WIDTH) -> list[d
          "count": counts[k], "worse": (k + 1) * width <= 0}
         for k in range(min(ks), max(ks) + 1)
     ]
+
+
+def fold_chart_rows(folds: list[dict]) -> list[dict]:
+    """Long-format rows for an IS vs OOS Sharpe bar pair per fold. A
+    missing or NaN Sharpe is left out of the chart, never drawn as 0."""
+    rows = []
+    for f in folds or []:
+        for key, window in (("is_sharpe", "In-sample"), ("oos_sharpe", "Out-of-sample")):
+            if not is_missing(f.get(key)):
+                rows.append({"fold": f.get("fold"), "window": window, "sharpe": f[key]})
+    return rows

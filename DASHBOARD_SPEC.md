@@ -124,7 +124,7 @@ The card named in `overall.driven_by` gets a thicker outline.
 ### PBO (the Cross-Examiner)
 - Binned bar chart of `lambdas`, vertical line at 0. Bars left of 0 = the winner did worse than median out-of-sample. No smooth curve.
 - Caption: "Highest possible value with {num_strategies} strategies is ln({num_strategies})." *(Verify the exact bound against `pbo.py` before building.)*
-- Text: "In X of {num_combinations} splits, the winner did worse than average on unseen data." X = count of `lambdas` below 0.
+- Text: "In X of {num_combinations} splits the winner ranked in the bottom half of strategies on unseen data." X = count of `lambdas` below 0 (pbo.py tests below-median RANK, not average return).
 - **[rev2]** Show the alignment warning prominently, not buried: "PBO ran on 312 of 517 weeks." Until a structured field exists, display the raw warning string as-is. Do not regex it into numbers.
 - **[rev2]** `diagnosis` state: show the string. For `"no_differentiation"` (PBO about 0.45–0.55) explain in plain words: "The strategies behave too alike for PBO to tell them apart. Treat this as 'no evidence', not as 'safe'."
 
