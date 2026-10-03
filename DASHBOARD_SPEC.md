@@ -1,6 +1,6 @@
 # Dashboard Spec — "Backtest Health" Panel
 
-> **Status:** Design only (revision 2, 2026-10-03). Nothing in this doc is built yet.
+> **Status:** Steps 0-7 done (revision 2 spec, 2026-10-03; built 2026-10-04). Real app: `dashboard/health_app.py`.
 > **Rule:** No code or files get created from this spec until the owner says "go".
 > **Revision note:** Rewritten against the REAL `generate_health_report()` output
 > from the v5 combo run, not guesses. Changes vs revision 1 are marked **[rev2]**.
