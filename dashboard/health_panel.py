@@ -136,3 +136,25 @@ def render_health_panel(report: dict, ledger_count: int | None = None) -> None:
 
     with st.expander("Raw report JSON"):
         st.json(report)
+
+
+def render_ledger(df: pd.DataFrame, tag: str, counts: dict) -> None:
+    """Trial ledger for one tag. `df` comes from dashboard.data.load_ledger."""
+    st.caption("Trials per tag. A partial or doubled tag shows up here.")
+    st.dataframe(
+        pd.DataFrame({"tag": [t or "(no tag)" for t in counts], "trials": list(counts.values())}),
+        hide_index=True,
+    )
+    st.subheader(f"{tag}: {counts.get(tag, 0)} trials, best Sharpe first")
+    if df.empty:
+        st.info("No trials under this tag.")
+        return
+    n_proxy = int((df["proxy"] != "").sum())
+    if n_proxy:
+        st.warning(f"{n_proxy} trials use a price-reversal proxy for 'value', not real fundamentals.")
+    n_bad = int(df["params_error"].notna().sum())
+    if n_bad:
+        st.warning(f"{n_bad} trials have unreadable params (see the params_error column).")
+    cols = ["proxy", "sharpe_ratio", "sharpe_basis", "params", "annualized_return", "volatility",
+            "max_drawdown", "num_observations", "created_at", "trial_id", "params_error"]
+    st.dataframe(df[cols], width="stretch", hide_index=True)
