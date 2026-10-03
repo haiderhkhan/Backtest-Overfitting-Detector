@@ -1,3 +1,5 @@
+import pytest
+
 from dashboard import formatting as f
 
 
@@ -49,3 +51,97 @@ def test_threshold_caption_direction():
 def test_metric_title():
     assert f.metric_title("pbo").startswith("Probability")
     assert f.metric_title("other") == "other"
+
+
+# --- Stage 2: banner / cards / context strip, one synthetic report per state ---
+
+from overfitting_detector import generate_health_report  # noqa: E402
+
+
+def _make(dsr=0.99, pbo=0.05, decay=0.9, num_folds=8, num_strategies=16):
+    d = {"dsr": dsr, "raw_sharpe": 0.1, "expected_max_sr": 0.05, "sharpe_std_error": 0.02,
+         "overfitting_gap": 0.05, "num_trials": 256, "num_trials_raw": 256, "num_trials_effective": 14,
+         "periods_per_year": 52, "warnings": []}
+    p = {"pbo": pbo, "lambdas": [0.5, -0.2], "num_combinations": 70,
+         "num_strategies": num_strategies, "warnings": []}
+    w = {"folds": None, "decay_ratio": decay, "num_folds": num_folds, "warnings": []}
+    return generate_health_report(d, p, w)
+
+
+def _cards(rep):
+    cards = {k: f.card_model(k, m, rep["overall"]["driven_by"]) for k, m in rep["metrics"].items()}
+    for k, c in cards.items():  # never re-grade: the card carries the report's grade as is
+        assert c["grade"] == rep["metrics"][k]["grade"]
+    return cards
+
+
+def test_all_green_state():
+    rep = _make()
+    cards = _cards(rep)
+    assert rep["overall"]["label"] == "PASS"
+    assert all(c["style"] == "green" and c["word"] == "PASS" and c["reason"] is None for c in cards.values())
+    assert cards["pbo"]["sub_line"] == "70 splits, 16 strategies"  # read from report, not hard-coded
+    assert cards["dsr"]["sub_line"] == "256 trials tested"
+    assert cards["decay_ratio"]["sub_line"] == "8 folds"
+
+
+def test_yellow_state_marks_driver():
+    cards = _cards(_make(dsr=0.70))
+    assert cards["dsr"]["style"] == "yellow" and cards["dsr"]["word"] == "WARN"
+    assert cards["dsr"]["color"] == f.GRADE_COLORS["yellow"]
+    assert cards["dsr"]["is_driver"] and not cards["pbo"]["is_driver"]
+
+
+def test_red_state():
+    cards = _cards(_make(pbo=0.70))
+    assert cards["pbo"]["style"] == "red" and cards["pbo"]["word"] == "FAIL"
+    assert cards["pbo"]["icon"] == "🔴" and cards["pbo"]["is_driver"]
+
+
+def test_no_differentiation_gets_neutral_badge_but_keeps_report_grade_and_verdict():
+    rep = _make(pbo=0.50)
+    c = _cards(rep)["pbo"]
+    assert c["word"] == "Strategies indistinguishable"
+    assert c["style"] == "unknown" and c["color"] == f.GRADE_COLORS["unknown"]
+    assert c["grade"] == "red"  # report grade untouched
+    assert c["verdict"] == rep["metrics"]["pbo"]["verdict"]
+
+
+def test_folds_below_five_flag_low_evidence():
+    assert _cards(_make(num_folds=4))["decay_ratio"]["low_evidence"]
+    assert not _cards(_make(num_folds=5))["decay_ratio"]["low_evidence"]
+    assert not f.low_evidence(None)
+
+
+@pytest.mark.parametrize("decay", [float("nan"), None])
+def test_nan_or_null_value_is_grey_with_reason_never_zero(decay):
+    c = _cards(_make(decay=decay))["decay_ratio"]
+    assert c["style"] == "unknown" and c["value_text"] == "n/a"
+    assert c["reason"] and "0.00" not in c["value_text"]
+
+
+def test_pbo_needs_two_strategies():
+    c = _cards(_make(num_strategies=1))["pbo"]
+    assert c["reason"] == "Needs at least 2 strategies." and c["value_text"] == "n/a"
+
+
+def test_direction_is_hard_coded():
+    assert f.HIGHER_IS_BETTER == {"pbo": False, "dsr": True, "decay_ratio": True}
+
+
+@pytest.mark.parametrize("raw,ledger,expected", [
+    (708, 256, "DSR trial count (708) and ledger count (256) disagree."),
+    (256, 256, None), (None, 256, None), (256, None, None),
+])
+def test_count_mismatch_note(raw, ledger, expected):
+    assert f.count_mismatch_note(raw, ledger) == expected
+
+
+def test_context_strip_labels_and_optional_keys():
+    rep = _make()
+    assert dict(f.context_strip(rep)) == {
+        "Trials counted in DSR (raw N)": "256", "Effective N (independent bets)": "14",
+        "Strategies compared in PBO": "16", "Walk-forward folds": "8", "Tag": "n/a",
+    }
+    assert dict(f.context_strip({**rep, "tag": "v5"}))["Tag"] == "v5"
+    assert dict(f.context_strip({"metrics": {}}))["Effective N (independent bets)"] == "n/a"

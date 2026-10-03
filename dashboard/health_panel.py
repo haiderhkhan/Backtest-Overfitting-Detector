@@ -6,12 +6,18 @@ report dict from report.generate_health_report(), it is not shown.
 
 from __future__ import annotations
 
+import json
+from html import escape
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
 from dashboard.formatting import (
+    card_model,
     collect_warnings,
+    context_strip,
+    count_mismatch_note,
     format_value,
     grade_color,
     grade_emoji,
@@ -38,17 +44,44 @@ def _caution_banner(report: dict) -> None:
     _banner(f"⚠️ <b>{title} — read the verdict with care.</b><ul>{lines}</ul>", grade_color("yellow"))
 
 
-def _metric_card(name: str, m: dict, thresholds: dict) -> None:
-    grade = m["grade"]
+def _metric_card(name: str, m: dict, thresholds: dict, driven_by: str) -> None:
+    c = card_model(name, m, driven_by)
+    border = "4px" if c["is_driver"] else "1px"  # the card that set the overall verdict
+    notes = "".join(
+        f'<div style="font-size:0.75rem;color:{grade_color("yellow")};margin-top:0.2rem">⚠️ {escape(w)}</div>'
+        for w in c["warnings"]
+    )
+    extra = ""
+    if c["reason"]:
+        extra += f'<div style="font-size:0.8rem;color:#666">{escape(c["reason"])}</div>'
+    if c["low_evidence"]:
+        extra += '<div style="font-size:0.8rem;color:#666">🔎 Low evidence: fewer than 5 folds.</div>'
     st.markdown(
-        f'<div style="border-left:6px solid {grade_color(grade)};padding:0.4rem 0.8rem">'
-        f'<div style="font-size:0.85rem;color:#666">{metric_title(name)}</div>'
-        f'<div style="font-size:1.8rem;font-weight:600">{grade_emoji(grade)} {format_value(m["value"])}</div>'
-        f'<div style="font-size:0.9rem">{m["verdict"]}</div>'
+        f'<div style="border:{border} solid {c["color"]};border-radius:0.5rem;padding:0.5rem 0.8rem">'
+        f'<div style="font-size:0.85rem;color:#666">{c["title"]}</div>'
+        f'<div style="font-size:1rem;font-weight:600;color:{c["color"]}">{c["icon"]} {escape(c["word"])}</div>'
+        f'<div style="font-size:1.8rem;font-weight:600">{c["value_text"]}</div>'
+        f'<div style="font-size:0.8rem;color:#666">{c["sub_line"]}</div>'
+        f'{extra}'
+        f'<div style="font-size:0.9rem;margin-top:0.3rem">{escape(c["verdict"])}</div>'
+        f'{notes}'
         f'<div style="font-size:0.75rem;color:#888;margin-top:0.3rem">{threshold_caption(name, thresholds)}</div>'
         "</div>",
         unsafe_allow_html=True,
     )
+
+
+def _context_strip(report: dict, ledger_count: int | None) -> None:
+    items = context_strip(report)
+    for col, (label, value) in zip(st.columns(len(items)), items):
+        col.metric(label, value)
+    raw_n = report["metrics"]["dsr"].get("details", {}).get("num_trials_raw")
+    note = count_mismatch_note(raw_n, ledger_count)
+    if note:
+        st.warning(note)
+    if report.get("winner_params"):
+        with st.expander("Winner params"):
+            st.code(json.dumps(report["winner_params"], indent=2), language="json")
 
 
 def _pbo_histogram(lambdas: list[float]) -> None:
@@ -77,8 +110,9 @@ def _walk_forward_table(m: dict) -> None:
     st.caption(f"Decay ratio = mean OOS Sharpe ÷ mean IS Sharpe = {format_value(m['value'])}")
 
 
-def render_health_panel(report: dict) -> None:
-    """Draw the whole panel from one report dict. Nothing is computed here."""
+def render_health_panel(report: dict, ledger_count: int | None = None) -> None:
+    """Draw the whole panel from one report dict. Nothing is computed here.
+    `ledger_count` = rows in the trial log for the report's tag (None = unknown)."""
     _caution_banner(report)
 
     overall = report["overall"]
@@ -87,12 +121,13 @@ def render_health_panel(report: dict) -> None:
         f"<b>{metric_title(overall['driven_by'])}</b><br/>{overall['verdict']}",
         grade_color(overall["grade"]),
     )
+    _context_strip(report, ledger_count)
 
     metrics = report["metrics"]
     cols = st.columns(3)
     for col, name in zip(cols, ("dsr", "pbo", "decay_ratio")):
         with col:
-            _metric_card(name, metrics[name], report["thresholds"])
+            _metric_card(name, metrics[name], report["thresholds"], overall["driven_by"])
 
     st.divider()
     _pbo_histogram(metrics["pbo"]["details"].get("lambdas", []))

@@ -1,0 +1,104 @@
+{
+  "overall": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "verdict": "FAIL: worst check is dsr \u2014 DSR = 0.00 \u2014 0%: the Sharpe is no better than the luckiest of the trials you ran."
+  },
+  "metrics": {
+    "dsr": {
+      "value": 0.0033832637557139056,
+      "grade": "red",
+      "verdict": "DSR = 0.00 \u2014 0%: the Sharpe is no better than the luckiest of the trials you ran.",
+      "warnings": [],
+      "details": {
+        "raw_sharpe": 0.10672824017584066,
+        "expected_max_sr": 0.24283812322716775,
+        "sharpe_std_error": 0.050259890609567794,
+        "overfitting_gap": -0.1361098830513271,
+        "num_trials": 708,
+        "num_trials_mode": "raw",
+        "num_trials_raw": 708,
+        "num_trials_effective": 14,
+        "dsr_raw_n": 0.0033832637557139056,
+        "dsr_effective_n": 0.29519459501505113
+      }
+    },
+    "pbo": {
+      "value": 0.4,
+      "grade": "yellow",
+      "verdict": "PBO = 0.40 \u2014 moderate risk: about a 1-in-2 chance this result is a selection artifact, not real skill.",
+      "warnings": [
+        "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+      ],
+      "diagnosis": "ok",
+      "details": {
+        "num_combinations": 70,
+        "num_strategies": 256,
+        "lambdas": [
+          -0.11686434013931098, 0.16378930866502678, 2.5860917940353465, -0.10125373370517292,
+          -0.3058643915349713, 0.1481301920456752, 0.369920170688753, 0.2266461818654119,
+          0.07006756261671705, 0.46747518289237705, 0.5337194436318431, 0.9054210596372513,
+          0.8491514290365263, 1.3960505360652555, -0.7224747956544654, -0.8677636909794946,
+          -0.8491514290365264, 0.007782140442054949, -0.14813019204567524, 2.6474255792857755,
+          1.1458651735186551, -1.0831081021321445, 1.4457177815906914, 0.21089492923801081,
+          -0.1637893086650272, 0.9630667966718857, 0.9630667966718857, 0.4022236141839932,
+          0.6011282818396934, 1.0023354582326895, 1.420695787837223, 0.5337194436318431,
+          1.1672407950572057, 0.7048432203231363, 0.5841568968515405, -0.8123356978250635,
+          0.05448818528406957, -1.1038071055452137, -1.420695787837223, -0.3218150788212394,
+          -0.5841568968515403, 0.5672669346709422, 1.7514855700901149, 0.3378064596343497,
+          -1.9151384903885598, -1.5499237849016927, -0.10125373370517292, -1.47113324105692,
+          -0.08565544457849365, 1.5771025317911642, -2.2278615467981093, -0.11686434013931098,
+          -0.9436897060622694, 0.9244763164605946, 0.6698903183956779, -0.22664618186541183,
+          0.1481301920456752, 0.023347363996991107, 1.210729586788816, -0.4022236141839933,
+          -1.6617063409798574, 1.188859166515888, 0.369920170688753, 1.0423314527695202,
+          0.9054210596372513, -0.24242548086366006, -1.6617063409798574, 1.8808112468439575,
+          0.05448818528406957, -0.33780645963434935
+        ]
+      }
+    },
+    "decay_ratio": {
+      "value": 0.6333490264822499,
+      "grade": "yellow",
+      "verdict": "Decay ratio = 0.63 \u2014 out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+      "warnings": [],
+      "details": {
+        "num_folds": 7,
+        "n_folds": 7,
+        "folds": [
+          {"fold": 1, "is_start": "2019-10-04", "is_end": "2022-09-30", "oos_start": "2022-10-07", "oos_end": "2023-03-31", "is_sharpe": 1.3390925796528186, "oos_sharpe": 2.5342432355730837, "is_max_drawdown": -0.08382374665055325, "oos_max_drawdown": -0.01645077248961846},
+          {"fold": 2, "is_start": "2020-04-10", "is_end": "2023-03-31", "oos_start": "2023-04-07", "oos_end": "2023-09-29", "is_sharpe": 1.1775079452754325, "oos_sharpe": -0.9106942064801894, "is_max_drawdown": -0.09941255937460891, "oos_max_drawdown": -0.06722432024937064},
+          {"fold": 3, "is_start": "2020-10-09", "is_end": "2023-09-29", "oos_start": "2023-10-06", "oos_end": "2024-03-29", "is_sharpe": 0.5214519200823693, "oos_sharpe": 0.853473094434414, "is_max_drawdown": -0.0994125593746088, "oos_max_drawdown": -0.0834817926880026},
+          {"fold": 4, "is_start": "2021-04-09", "is_end": "2024-03-29", "oos_start": "2024-04-05", "oos_end": "2024-09-27", "is_sharpe": 0.3481572364393958, "oos_sharpe": 0.2442245453453957, "is_max_drawdown": -0.09941255937460902, "oos_max_drawdown": -0.08224262460056786},
+          {"fold": 5, "is_start": "2021-10-08", "is_end": "2024-09-27", "oos_start": "2024-10-04", "oos_end": "2025-03-28", "is_sharpe": 0.3652443786621991, "oos_sharpe": -0.2686148928997888, "is_max_drawdown": -0.09941255937460891, "oos_max_drawdown": -0.0619556695828426},
+          {"fold": 6, "is_start": "2022-04-08", "is_end": "2025-03-28", "oos_start": "2025-04-04", "oos_end": "2025-10-03", "is_sharpe": 0.2710669466250467, "oos_sharpe": 0.27978577197186744, "is_max_drawdown": -0.11220171465631001, "oos_max_drawdown": -0.03818263991811577},
+          {"fold": 7, "is_start": "2022-10-07", "is_end": "2025-10-03", "oos_start": "2025-10-10", "oos_end": "2026-04-03", "is_sharpe": 0.4514134335192191, "oos_sharpe": 0.10114447433706963, "is_max_drawdown": -0.11220171465631024, "oos_max_drawdown": -0.052422769764630006}
+        ]
+      }
+    }
+  },
+  "thresholds": {
+    "pbo": {"green": 0.2, "yellow": 0.4},
+    "dsr": {"green": 0.95, "yellow": 0.5},
+    "decay_ratio": {"green": 0.7, "yellow": 0.4}
+  },
+  "data_warnings": [
+    "ABL: stale price run of 8 days (illiquid / not trading)",
+    "MEBL: stale price run of 7 days (illiquid / not trading)",
+    "ILP: listing/data starts 2019-04-05, 928 days after universe start",
+    "12 holiday-shortened weeks (< 3 trading days)"
+  ],
+  "sweep_warnings": [],
+  "winner_params": {
+    "factor": "value",
+    "lookback_weeks": 104,
+    "skip_weeks": 52,
+    "holding_weeks": 4,
+    "n_quantiles": 3,
+    "long_only": true,
+    "cost_bps": 25.0,
+    "direction": "value",
+    "value_proxy": "long_horizon_reversal"
+  },
+  "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+}

@@ -206,7 +206,7 @@ Either way: keep logic out of `app.py` so the colour rules are testable without 
 
 ## 10. Build order (when permission is given)
 
-0. **Pre-step (touches `report.py`, needs its own "go"):** add `raw_sharpe_annualized`, `raw_sharpe_basis`, and an annualized `expected_max_sr` to `metrics["dsr"]["details"]`. Test with a known value (0.224 weekly → about 1.62 annualized).
+0. **Pre-step (touches `report.py`, needs its own "go"):** add `raw_sharpe_annualized` and an annualized `expected_max_sr` to `metrics["dsr"]["details"]`. Test with a known value (0.224 weekly → about 1.62 annualized).
 1. Banner + 3 cards + context strip from `report`
 2. Trial ledger tab (with `value_proxy` badge and per-tag counts)
 3. DSR tab (dual-N)
