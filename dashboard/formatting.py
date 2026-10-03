@@ -170,3 +170,55 @@ def detail_field(details: dict, key: str, decimals: int = 2) -> dict:
     else:
         return {"text": format_value(v, decimals), "color": None, "reason": None}
     return {"text": "n/a", "color": grade_color("unknown"), "reason": reason}
+
+
+# --- DSR tab ---
+
+ANNUALIZED_UNAVAILABLE = (
+    "Annualized values are not in this report (it predates them), "
+    "so weekly values are shown. The panel never converts units."
+)
+
+
+def sharpe_pair(details: dict) -> tuple:
+    """(winner Sharpe, luck-only bar, unit). Annualized if the report has
+    both annualized keys, else the weekly pair, labelled. Never converts."""
+    a, b = details.get("raw_sharpe_annualized"), details.get("expected_max_sr_annualized")
+    if not is_missing(a) and not is_missing(b):
+        return a, b, "annualized"
+    return details.get("raw_sharpe"), details.get("expected_max_sr"), "weekly"
+
+
+def dsr_dual_lines(details: dict) -> list[dict]:
+    """Raw-N and effective-N DSR, side by side; `headline` follows num_trials_mode."""
+    mode = details.get("num_trials_mode") or "raw"
+    raw_n = details.get("num_trials_raw")
+    eff_n, eff_dsr = details.get("num_trials_effective"), details.get("dsr_effective_n")
+    raw = {"text": f"Raw N ({format_value(raw_n, 0)}): DSR = {format_value(details.get('dsr_raw_n'), 3)}",
+           "headline": mode == "raw"}
+    if is_missing(eff_n) or is_missing(eff_dsr):
+        eff = {"text": f"Effective N not computed. All {format_value(raw_n, 0)} trials treated as "
+                       "independent (the strict choice).", "headline": False}
+    else:
+        eff = {"text": f"Effective N ({format_value(eff_n, 0)}): DSR = {format_value(eff_dsr, 3)}",
+               "headline": mode == "effective"}
+    return [raw, eff]
+
+
+def dsr_why(metric: dict) -> str | None:
+    """One sentence answering "why is this red/yellow?". None for green or
+    unknown. Uses the report's grade and the sign of its overfitting_gap."""
+    grade = metric.get("grade")
+    d = metric.get("details") or {}
+    gap = d.get("overfitting_gap")
+    if grade not in ("red", "yellow") or is_missing(gap):
+        return None
+    raw, bar, unit = sharpe_pair(d)
+    n = format_value(d.get("num_trials"), 0)
+    sr = f"{format_value(raw)} {unit}"
+    luck = f"{format_value(bar)} {unit}"
+    if gap < 0:
+        return (f"Why {grade}: the winner's Sharpe ({sr}) is below the luck-only bar ({luck}), "
+                f"the best Sharpe you would expect from {n} trials with no skill at all.")
+    return (f"Why {grade}: the winner's Sharpe ({sr}) beats the luck-only bar ({luck}) "
+            f"for {n} trials, but not by enough to rule out luck.")

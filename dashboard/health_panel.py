@@ -13,11 +13,14 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from dashboard.charts import dsr_chart_data
 from dashboard.formatting import (
     card_model,
     collect_warnings,
     context_strip,
     count_mismatch_note,
+    dsr_dual_lines,
+    dsr_why,
     format_value,
     grade_color,
     grade_emoji,
@@ -158,3 +161,28 @@ def render_ledger(df: pd.DataFrame, tag: str, counts: dict) -> None:
     cols = ["proxy", "sharpe_ratio", "sharpe_basis", "params", "annualized_return", "volatility",
             "max_drawdown", "num_observations", "created_at", "trial_id", "params_error"]
     st.dataframe(df[cols], width="stretch", hide_index=True)
+
+
+def render_dsr_tab(report: dict) -> None:
+    """DSR tab: winner's Sharpe vs the luck-only bar, both DSRs, and why."""
+    m = report["metrics"]["dsr"]
+    d = m.get("details") or {}
+    why = dsr_why(m)
+    if why:
+        st.markdown(f"**{why}**")
+
+    st.subheader("Both trial counts, side by side")
+    for line in dsr_dual_lines(d):
+        st.markdown(f"- {line['text']}" + ("  ← **headline** (num_trials_mode)" if line["headline"] else ""))
+
+    chart = dsr_chart_data(d)
+    st.subheader(f"Winner's Sharpe vs the luck-only bar ({chart['unit']})")
+    if chart["note"]:
+        st.info(chart["note"])
+    if chart["rows"]:
+        bars = alt.Chart(pd.DataFrame(chart["rows"])).mark_bar().encode(
+            x=alt.X("bar:N", title=None, sort=None),
+            y=alt.Y("sharpe:Q", title=f"Sharpe ({chart['unit']})"),
+        )
+        st.altair_chart(bars, width="stretch")
+        st.caption(f"Gap (winner minus luck-only bar): {chart['gap']:+.3f} {chart['unit']}")
