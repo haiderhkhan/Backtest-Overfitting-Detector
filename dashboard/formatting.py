@@ -157,3 +157,16 @@ def context_strip(report: dict) -> list[tuple[str, str]]:
         ("Walk-forward folds", format_value(wf.get("num_folds"), 0)),
         ("Tag", report.get("tag") or "n/a"),
     ]
+
+
+def detail_field(details: dict, key: str, decimals: int = 2) -> dict:
+    """One value from a metric's `details` for display. Missing key or
+    null/NaN -> grey 'n/a' with the reason, never a silent 0."""
+    v = details.get(key)
+    if key not in details:
+        reason = f"{key} is not in this report (it was made before this field existed)."
+    elif is_missing(v):
+        reason = f"{key} is null or NaN in the report."
+    else:
+        return {"text": format_value(v, decimals), "color": None, "reason": None}
+    return {"text": "n/a", "color": grade_color("unknown"), "reason": reason}

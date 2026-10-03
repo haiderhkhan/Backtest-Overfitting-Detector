@@ -145,3 +145,37 @@ def test_context_strip_labels_and_optional_keys():
     }
     assert dict(f.context_strip({**rep, "tag": "v5"}))["Tag"] == "v5"
     assert dict(f.context_strip({"metrics": {}}))["Effective N (independent bets)"] == "n/a"
+
+
+# --- the real v5 report, saved as a fixture (never edited) ---
+
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+V5 = Path(__file__).parent / "fixtures" / "v5_report.json"
+
+
+def test_v5_fixture_through_card_builder():
+    rep = json.loads(V5.read_text(encoding="utf-8"))
+    cards = _cards(rep)
+    assert f.grade_word(rep["overall"]["grade"]) == "FAIL" == rep["overall"]["label"]  # banner
+    assert rep["overall"]["driven_by"] == "dsr"
+    assert cards["dsr"]["is_driver"] and not cards["pbo"]["is_driver"]
+    assert cards["pbo"]["grade"] == "yellow" and cards["pbo"]["word"] == "WARN"
+    assert rep["metrics"]["pbo"]["diagnosis"] == "ok"
+    assert cards["pbo"]["sub_line"] == "70 splits, 256 strategies"
+    assert cards["decay_ratio"]["sub_line"] == "7 folds" and not cards["decay_ratio"]["low_evidence"]
+    strip = dict(f.context_strip(rep))
+    assert strip["Trials counted in DSR (raw N)"] == "708" and strip["Strategies compared in PBO"] == "256"
+    assert strip["Tag"] == "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+
+
+@pytest.mark.parametrize("key", ["raw_sharpe_annualized", "expected_max_sr_annualized"])
+def test_v5_fixture_missing_annualized_keys_are_grey_na_never_zero(key):
+    details = json.loads(V5.read_text(encoding="utf-8"))["metrics"]["dsr"]["details"]
+    assert key not in details  # the fixture predates Stage 1
+    out = f.detail_field(details, key)
+    assert out["text"] == "n/a" and out["color"] == f.GRADE_COLORS["unknown"]
+    assert key in out["reason"]
+    assert f.detail_field(details, "raw_sharpe", 4)["text"] == "0.1067"  # present keys still show
+    assert f.detail_field({"x": float("nan")}, "x")["reason"] == "x is null or NaN in the report."
