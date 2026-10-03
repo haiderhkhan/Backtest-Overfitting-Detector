@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import math
 
+from .metrics import PERIODS_PER_YEAR
+
 # These bands are CONVENTIONS, not laws. DSR 0.95 is the usual
 # "statistically significant" line; 0.50 is a coin flip. PBO and decay
 # bands come from common practice, not a theorem. Override per call via
@@ -106,6 +108,8 @@ def generate_health_report(
         "overall": {"grade", "label", "driven_by", "verdict"},
         "metrics": {
           "dsr":         {"value", "grade", "verdict", "warnings", "details"},
+                       details: weekly raw_sharpe/expected_max_sr plus
+                       *_annualized copies.
           "pbo":         {...},
           "decay_ratio": {...},
         },
@@ -120,6 +124,12 @@ def generate_health_report(
     pbo = float(pbo_result["pbo"])
     dsr = float(dsr_result["dsr"])
     decay = walk_forward_result.get("decay_ratio")
+    # DSR maths runs on weekly Sharpes; the panel wants annualized ones
+    # too. Convert here, once, so the dashboard never touches units.
+    dsr_warnings = list(dsr_result.get("warnings", []))
+    if "periods_per_year" not in dsr_result:
+        dsr_warnings.append(f"periods_per_year missing; assumed {PERIODS_PER_YEAR}")
+    ann = math.sqrt(dsr_result.get("periods_per_year", PERIODS_PER_YEAR))
 
     pbo_grade = _grade(pbo, th["pbo"], higher_is_better=False)
     dsr_grade = _grade(dsr, th["dsr"], higher_is_better=True)
@@ -130,7 +140,7 @@ def generate_health_report(
             "value": dsr,
             "grade": dsr_grade,
             "verdict": _dsr_verdict(dsr, dsr_grade),
-            "warnings": list(dsr_result.get("warnings", [])),
+            "warnings": dsr_warnings,
             "details": {
                 "raw_sharpe": dsr_result["raw_sharpe"],
                 "expected_max_sr": dsr_result["expected_max_sr"],
@@ -142,6 +152,8 @@ def generate_health_report(
                 "num_trials_effective": dsr_result.get("num_trials_effective"),
                 "dsr_raw_n": dsr_result.get("dsr_raw_n", dsr_result.get("dsr")),
                 "dsr_effective_n": dsr_result.get("dsr_effective_n"),
+                "raw_sharpe_annualized": dsr_result.get("raw_sharpe_annualized", dsr_result["raw_sharpe"] * ann),
+                "expected_max_sr_annualized": dsr_result["expected_max_sr"] * ann,
             },
         },
         "pbo": {

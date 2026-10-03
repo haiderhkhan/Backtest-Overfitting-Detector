@@ -66,6 +66,44 @@ def test_sweep_logs_exactly_grid_size(tmp_path):
     assert sorted(p["lookback_weeks"] for p in df["params"]) == [4, 4, 4, 4, 8, 8, 8, 8]
 
 
+TINY_GRID = {"lookback_weeks": [4, 8], "skip_weeks": [0], "holding_weeks": [1], "n_quantiles": [3, 5]}
+
+
+def test_sweep_refuses_tag_that_already_has_trials(tmp_path):
+    db = str(tmp_path / "t.db")
+    n = len(build_grid(TINY_GRID))
+    assert n == 4
+    run_sweep(_weekly(), tag="dup", db_path=db, grid=TINY_GRID)
+    assert len(get_all_trials(tag="dup", db_path=db)) == n  # fresh tag: N == 4
+    with pytest.raises(ValueError, match="already has 4 trials"):
+        run_sweep(_weekly(), tag="dup", db_path=db, grid=TINY_GRID)
+    assert len(get_all_trials(tag="dup", db_path=db)) == n  # still 4, nothing stacked
+
+
+def test_two_runs_get_two_tags_each_with_own_count(tmp_path):
+    from datetime import datetime, timezone
+
+    from engine.sweep import run_stamp, sweep_tag
+    from overfitting_detector import get_dsr_inputs
+    db = str(tmp_path / "t.db")
+    tags = [sweep_tag("u", run_stamp(datetime(2026, 10, 3, 8, 14, s, tzinfo=timezone.utc))) for s in (2, 3)]
+    assert tags == ["psx_momentum_v5_combo_u_2026-10-03T081402Z", "psx_momentum_v5_combo_u_2026-10-03T081403Z"]
+    for t in tags:
+        run_sweep(_weekly(), tag=t, db_path=db, grid=TINY_GRID)
+    for t in tags:
+        assert len(get_all_trials(tag=t, db_path=db)) == 4
+        assert get_dsr_inputs(tag=t, db_path=db)["num_trials"] == 4
+
+
+def test_run_stamp_is_utc_to_the_second():
+    from datetime import datetime, timedelta, timezone
+
+    from engine.sweep import run_stamp
+    pkt = timezone(timedelta(hours=5))
+    # 01:40:05 in Pakistan is 20:40:05 UTC the day before (how run A got a 10-03 tag on 10-02)
+    assert run_stamp(datetime(2026, 10, 3, 1, 40, 5, tzinfo=pkt)) == "2026-10-02T204005Z"
+
+
 def test_default_grid_is_in_target_range():
     assert 40 <= len(build_grid()) <= 400
 

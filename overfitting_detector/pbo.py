@@ -26,10 +26,39 @@ MIN_STRATEGIES = 5
 MIN_ROWS_PER_CHUNK = 15
 
 
+def align_to_common_start(matrix: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Keep only the window where EVERY strategy has started and not yet ended.
+
+    Cuts look-back warm-up at the start and any early stop at the end; no
+    strategy (column) is removed. A gap INSIDE the window is kept, so
+    compute_pbo() still warns or raises on it.
+    """
+    starts = matrix.apply(pd.Series.first_valid_index)
+    ends = matrix.apply(pd.Series.last_valid_index)
+    empty = starts[starts.isna()].index.tolist()
+    if empty:
+        raise ValueError(f"strategies with no returns at all: {empty}")
+    common_start, common_end = starts.max(), ends.min()
+    if common_start > common_end:
+        raise ValueError(
+            f"no common window: latest start {common_start.date()} is after "
+            f"earliest end {common_end.date()}"
+        )
+    trimmed = matrix[(matrix.index >= common_start) & (matrix.index <= common_end)]
+    return trimmed, {
+        "common_start": common_start.date().isoformat(),
+        "common_end": common_end.date().isoformat(),
+        "weeks_before": len(matrix),
+        "weeks_after": len(trimmed),
+        "weeks_cut": len(matrix) - len(trimmed),
+    }
+
+
 def compute_pbo(
     strategy_returns_matrix: pd.DataFrame,
     num_partitions: int = 16,
     max_drop_fraction: float = 0.10,
+    alignment: dict | None = None,
 ) -> dict:
     """CSCV probability of backtest overfitting.
 
@@ -39,6 +68,8 @@ def compute_pbo(
     max_drop_fraction:       dates where any strategy is NaN are dropped.
                              Any drop warns; a drop fraction strictly above
                              this raises ValueError.
+    alignment:               info dict from align_to_common_start(); if given,
+                             it is noted first in warnings.
 
     Returns pbo, the per-split logits (lambdas) and relative ranks (omegas)
     for plotting, num_combinations, and warnings.
@@ -62,6 +93,13 @@ def compute_pbo(
         raise ValueError(f"only {T} rows for {num_partitions} partitions")
 
     warnings: list[str] = []
+    if alignment:
+        warnings.append(
+            f"aligned to common window {alignment['common_start']} to "
+            f"{alignment['common_end']}: cut {alignment['weeks_cut']} of "
+            f"{alignment['weeks_before']} weeks (look-back warm-up / early end); "
+            f"PBO uses {T} weeks"
+        )
     if dropped:
         warnings.append(
             f"dropped {dropped} of {rows_before} dates ({drop_fraction:.1%}) "

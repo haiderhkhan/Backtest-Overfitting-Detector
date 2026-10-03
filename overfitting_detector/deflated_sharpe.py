@@ -199,6 +199,7 @@ def deflated_sharpe_ratio(
 
     return {
         "sharpe_basis": "per_period",
+        "periods_per_year": periods_per_year,
         "raw_sharpe": sr,
         "raw_sharpe_annualized": sr * scale,
         "expected_max_sr": sr0,

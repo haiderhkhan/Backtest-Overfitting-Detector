@@ -94,3 +94,44 @@ def test_pbo_near_half_gets_no_differentiation_verdict_not_overfitting():
     assert m["grade"] == "red"  # thresholds unchanged; only the diagnosis differs
     worse = generate_health_report(_dsr(0.99), _pbo(0.70), _wf(0.9))["metrics"]["pbo"]
     assert worse["diagnosis"] == "overfit" and "high risk" in worse["verdict"]
+
+
+def _dsr_weekly(raw, sr0, **extra):
+    return {**_dsr(0.9), "raw_sharpe": raw, "expected_max_sr": sr0, **extra}
+
+
+def test_dsr_details_add_annualized_sharpes_and_keep_weekly_ones():
+    rep = generate_health_report(_dsr_weekly(0.224, 0.2428, periods_per_year=52), _pbo(0.1), _wf(0.9))
+    d = rep["metrics"]["dsr"]["details"]
+    assert d["raw_sharpe"] == 0.224 and d["expected_max_sr"] == 0.2428  # weekly, unchanged
+    assert d["raw_sharpe_annualized"] == pytest.approx(1.62, abs=0.01)  # 0.224 * sqrt(52)
+    assert d["expected_max_sr_annualized"] == pytest.approx(1.751, abs=0.01)  # 0.2428 * sqrt(52)
+    assert "raw_sharpe_basis" not in d  # the key name already says the unit
+    assert rep["metrics"]["dsr"]["warnings"] == []  # periods_per_year was given
+    assert json.loads(json.dumps(rep)) == rep
+
+
+def test_missing_periods_per_year_warns_and_assumes_52():
+    rep = generate_health_report(_dsr_weekly(0.224, 0.2428, warnings=["T=20 < 30"]), _pbo(0.1), _wf(0.9))
+    m = rep["metrics"]["dsr"]
+    assert m["warnings"] == ["T=20 < 30", "periods_per_year missing; assumed 52"]
+    assert m["details"]["expected_max_sr_annualized"] == pytest.approx(0.2428 * 52 ** 0.5)
+
+
+def test_annualizing_uses_periods_per_year_from_the_dsr_result():
+    # monthly data: sqrt(12), not sqrt(52) -> proves 52 is not hardcoded
+    d = generate_health_report(_dsr_weekly(0.3, 0.2, periods_per_year=12), _pbo(0.1), _wf(0.9))["metrics"]["dsr"]["details"]
+    assert d["raw_sharpe_annualized"] == pytest.approx(0.3 * 12 ** 0.5)
+    assert d["expected_max_sr_annualized"] == pytest.approx(0.2 * 12 ** 0.5)
+
+
+def test_real_dsr_result_carries_periods_per_year_into_report():
+    import numpy as np
+    from overfitting_detector import deflated_sharpe_ratio
+    rng = np.random.default_rng(0)
+    r = pd.Series(rng.normal(0.01, 0.04, 120), index=pd.date_range("2015-01-31", periods=120, freq="ME"))
+    dsr = deflated_sharpe_ratio(r, num_trials=5, trial_sharpes=[0.1, 0.2, 0.05, 0.15, 0.3], periods_per_year=12)
+    assert dsr["periods_per_year"] == 12
+    d = generate_health_report(dsr, _pbo(0.1), _wf(0.9))["metrics"]["dsr"]["details"]
+    assert d["raw_sharpe_annualized"] == pytest.approx(dsr["raw_sharpe_annualized"])
+    assert d["expected_max_sr_annualized"] == pytest.approx(dsr["expected_max_sr"] * 12 ** 0.5)

@@ -6,13 +6,14 @@ ever filter here, the detector will lie to you politely.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from itertools import product
 
 import pandas as pd
 
 from engine.momentum import run_momentum
 from engine.value import VALUE_PROXY, run_value
-from overfitting_detector import log_trial
+from overfitting_detector import get_all_trials, log_trial
 
 # "factor" key in a config picks the engine; missing key = momentum (v1-v3).
 ENGINES = {"momentum": run_momentum, "value": run_value}
@@ -84,8 +85,14 @@ def build_grid(grid: dict | list | None = None) -> list[dict]:
     return _expand(g)
 
 
+def run_stamp(now: datetime | None = None) -> str:
+    """UTC date + time to the second, e.g. '2026-10-03T081402Z'. One per sweep run."""
+    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
+
+
 def sweep_tag(universe_name: str, run_date: str, version: str = GRID_VERSION) -> str:
-    """One tag per (grid version, universe, day). Old sweeps stay untouched."""
+    """One tag per (grid version, universe, run). Pass run_stamp() as run_date
+    so every run gets its own tag; old date-only tags stay readable as they are."""
     return f"psx_momentum_{version}_{universe_name}_{run_date}"
 
 
@@ -102,7 +109,17 @@ def run_sweep(
              "warnings": [...]}. A config is skipped ONLY if it produces
              too few return weeks to log at all; that is recorded, not
              hidden, because it still counts as something you tried.
+
+    Raises ValueError if `tag` already has trials: a second sweep under the
+    same tag would stack trials and inflate the DSR trial count.
     """
+    existing = len(get_all_trials(tag=tag, db_path=db_path))
+    if existing:
+        raise ValueError(
+            f"tag {tag!r} already has {existing} trials in {db_path}; refusing to "
+            "add another sweep to it (that would inflate the DSR trial count). "
+            "Use a new tag, e.g. sweep_tag(..., run_stamp())."
+        )
     configs = build_grid(grid)
     ids, used, skipped, warnings = [], [], [], []
     for p in configs:

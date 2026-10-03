@@ -5,7 +5,7 @@ Pipeline: log_trial -> deflated_sharpe_ratio + compute_pbo
 """
 
 from .deflated_sharpe import deflated_sharpe_ratio
-from .pbo import compute_pbo
+from .pbo import align_to_common_start, compute_pbo
 from .report import DEFAULT_THRESHOLDS, generate_health_report
 from .trial_log import (
     get_all_trials,
@@ -23,6 +23,7 @@ __all__ = [
     "get_returns_matrix",
     "get_dsr_inputs",
     "deflated_sharpe_ratio",
+    "align_to_common_start",
     "compute_pbo",
     "walk_forward_validate",
     "generate_health_report",

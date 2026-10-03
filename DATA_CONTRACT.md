@@ -21,6 +21,12 @@ indexed by week-ending date. It is stored as:
 - Any drop adds a warning: "dropped X of Y dates (Z%)".
 - If the dropped fraction is strictly above `max_drop_fraction`
   (default 0.10), `compute_pbo()` raises `ValueError`. Exactly 10% warns.
+- To use trials with different look-back warm-ups (or early ends), first
+  call `align_to_common_start(matrix)`. It keeps only rows from the latest
+  first date to the earliest last date (never removes a column) and returns
+  {common_start, common_end (YYYY-MM-DD), weeks_before, weeks_after,
+  weeks_cut}. Pass that dict to `compute_pbo(..., alignment=...)` so the
+  cut shows in warnings. Gaps inside the window still warn or raise.
 - After dropping, rows must be at least `num_partitions` (default 16),
   else `compute_pbo()` raises. Fewer than 15 rows per chunk only warns.
 

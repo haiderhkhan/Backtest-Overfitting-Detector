@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from overfitting_detector.pbo import compute_pbo
+from overfitting_detector.pbo import align_to_common_start, compute_pbo
 
 
 def _matrix(n_rows, n_strats, seed, signal_col=None, signal=0.0):
@@ -86,3 +86,80 @@ def test_pbo_on_aligned_rows_unchanged():
     got = compute_pbo(M, num_partitions=4)
     assert got["pbo"] == expected["pbo"]
     assert got["lambdas"] == expected["lambdas"]
+
+
+def _staggered_starts():
+    # 100 weekly dates, 3 strategies starting at rows 0, 7 and 12 (look-back warm-up)
+    M = _matrix(100, 3, seed=6)
+    M.iloc[:7, 1] = np.nan
+    M.iloc[:12, 2] = np.nan
+    return M
+
+
+def test_align_common_start_is_latest_start():
+    # W-FRI dates from 2016-01-08: row 12 is 2016-04-01, row 99 is 2017-12-01
+    trimmed, info = align_to_common_start(_staggered_starts())
+    assert info == {"common_start": "2016-04-01", "common_end": "2017-12-01",
+                    "weeks_before": 100, "weeks_after": 88, "weeks_cut": 12}
+    assert list(trimmed.columns) == ["s0", "s1", "s2"]  # no strategy removed
+    assert not trimmed.isna().any().any()
+
+
+def test_align_trims_early_end_too():
+    # s0 stops 4 weeks early: last common row is 95 = 2017-11-03
+    M = _staggered_starts()
+    M.iloc[96:, 0] = np.nan
+    _, info = align_to_common_start(M)
+    assert info["common_end"] == "2017-11-03"
+    assert info["weeks_after"] == 84
+    assert info["weeks_cut"] == 16
+
+
+def test_pbo_on_aligned_equals_hand_trimmed():
+    M = _staggered_starts()
+    trimmed, _ = align_to_common_start(M)
+    got = compute_pbo(trimmed, num_partitions=4)
+    expected = compute_pbo(M.iloc[12:], num_partitions=4)
+    assert got["pbo"] == expected["pbo"]
+    assert got["lambdas"] == expected["lambdas"]
+
+
+def test_pbo_after_alignment_equals_old_dropna_path():
+    # gaps only at the edges -> trimming the window keeps exactly the rows the
+    # old silent dropna(how="any") kept, so PBO must match it
+    M = _staggered_starts()
+    M.iloc[96:, 0] = np.nan
+    trimmed, _ = align_to_common_start(M)
+    old = compute_pbo(M.dropna(how="any"), num_partitions=4)
+    new = compute_pbo(trimmed, num_partitions=4)
+    assert new["pbo"] == old["pbo"]
+    assert new["lambdas"] == old["lambdas"]
+
+
+def test_align_keeps_gaps_inside_window():
+    # a hole INSIDE the window is not warm-up: it must survive the trim
+    # so compute_pbo still reports it
+    M = _staggered_starts()
+    M.iloc[50:53, 0] = np.nan
+    trimmed, info = align_to_common_start(M)
+    assert info["weeks_cut"] == 12
+    out = compute_pbo(trimmed, num_partitions=4)
+    assert any("3 of 88" in w for w in out["warnings"])
+
+
+def test_alignment_note_in_warnings():
+    trimmed, info = align_to_common_start(_staggered_starts())
+    out = compute_pbo(trimmed, num_partitions=4, alignment=info)
+    assert any("2016-04-01 to 2017-12-01" in w and "cut 12 of 100" in w
+               and "uses 88 weeks" in w for w in out["warnings"])
+
+
+def test_align_rejects_empty_strategy_and_no_common_window():
+    M = _staggered_starts()
+    M["s2"] = np.nan
+    with pytest.raises(ValueError, match="s2"):
+        align_to_common_start(M)
+    M = _staggered_starts()
+    M.iloc[10:, 0] = np.nan  # s0 ends at row 9, s2 starts at row 12
+    with pytest.raises(ValueError, match="no common window"):
+        align_to_common_start(M)

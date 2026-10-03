@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from overfitting_detector import (  # noqa: E402
+    align_to_common_start,
     compute_pbo,
     deflated_sharpe_ratio,
     generate_health_report,
@@ -41,7 +42,9 @@ def report_for_tag(tag: str, db_path: str = DB, num_partitions: int = 8) -> dict
     dsr = deflated_sharpe_ratio(
         wr, **get_dsr_inputs(tag=tag, db_path=db_path), trial_returns_matrix=matrix
     )
-    pbo = compute_pbo(matrix, num_partitions)
+    # cut warm-up / early end so every trial has a return; DSR keeps the full matrix + count
+    pbo_matrix, alignment = align_to_common_start(matrix)
+    pbo = compute_pbo(pbo_matrix, num_partitions, alignment=alignment)
     wf = walk_forward_validate(wr, "3Y", "6M", "6M")
     rep = generate_health_report(dsr, pbo, wf)
     rep["tag"] = tag
