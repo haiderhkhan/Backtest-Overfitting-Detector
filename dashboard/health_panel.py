@@ -15,8 +15,11 @@ import streamlit as st
 
 from dashboard.charts import dsr_chart_data, fold_chart_rows, lambda_bins
 from dashboard.formatting import (
+    CARD_EXPLAINERS,
+    HISTORY_NOTE,
     card_model,
     collect_warnings,
+    combined_warnings,
     context_strip,
     count_mismatch_note,
     FOLD_SHARPE_UNIT,
@@ -34,6 +37,8 @@ from dashboard.formatting import (
     has_insufficient_history,
     metric_title,
     threshold_caption,
+    warnings_heading,
+    what_if_line,
 )
 
 
@@ -54,8 +59,9 @@ def _caution_banner(report: dict) -> None:
     _banner(f"⚠️ <b>{title} — read the verdict with care.</b><ul>{lines}</ul>", grade_color("yellow"))
 
 
-def _metric_card(name: str, m: dict, thresholds: dict, driven_by: str) -> None:
-    c = card_model(name, m, driven_by)
+def _metric_card(name: str, m: dict, thresholds: dict, driven_by: str, report_thresholds: dict) -> None:
+    c = card_model(name, m, driven_by)  # grade always from the report
+    what_if = what_if_line(name, m, thresholds, report_thresholds)
     border = "4px" if c["is_driver"] else "1px"  # the card that set the overall verdict
     notes = "".join(
         f'<div style="font-size:0.75rem;color:{grade_color("yellow")};margin-top:0.2rem">⚠️ {escape(w)}</div>'
@@ -76,7 +82,8 @@ def _metric_card(name: str, m: dict, thresholds: dict, driven_by: str) -> None:
         f'<div style="font-size:0.9rem;margin-top:0.3rem">{escape(c["verdict"])}</div>'
         f'{notes}'
         f'<div style="font-size:0.75rem;color:#888;margin-top:0.3rem">{threshold_caption(name, thresholds)}</div>'
-        "</div>",
+        + (f'<div style="font-size:0.75rem;color:#888;font-style:italic">{escape(what_if)}</div>' if what_if else "")
+        + "</div>",
         unsafe_allow_html=True,
     )
 
@@ -94,35 +101,10 @@ def _context_strip(report: dict, ledger_count: int | None) -> None:
             st.code(json.dumps(report["winner_params"], indent=2), language="json")
 
 
-def _pbo_histogram(lambdas: list[float]) -> None:
-    st.subheader("PBO: out-of-sample rank of each in-sample winner")
-    if not lambdas:
-        st.info("No lambda values in the report.")
-        return
-    df = pd.DataFrame({"lambda": lambdas})
-    bars = alt.Chart(df).mark_bar().encode(
-        x=alt.X("lambda:Q", bin=alt.Bin(maxbins=30), title="logit of relative OOS rank (λ)"),
-        y=alt.Y("count()", title="splits"),
-    )
-    zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#c62828", strokeWidth=2).encode(x="x:Q")
-    st.altair_chart(bars + zero, width="stretch")
-    st.caption("Left of the red line = the in-sample winner did WORSE than the median strategy out of sample. PBO is the share of splits on that side.")
-
-
-def _walk_forward_table(m: dict) -> None:
-    st.subheader("Walk-forward folds")
-    folds = m["details"].get("folds") or []
-    if not folds:
-        st.info("No folds in the report.")
-        return
-    df = pd.DataFrame(folds)
-    st.dataframe(df, width="stretch", hide_index=True)
-    st.caption(f"Decay ratio = mean OOS Sharpe ÷ mean IS Sharpe = {format_value(m['value'])}")
-
-
-def render_health_panel(report: dict, ledger_count: int | None = None) -> None:
+def render_health_panel(report: dict, ledger_count: int | None = None, thresholds: dict | None = None) -> None:
     """Draw the whole panel from one report dict. Nothing is computed here.
-    `ledger_count` = rows in the trial log for the report's tag (None = unknown)."""
+    `ledger_count` = rows in the trial log for the report's tag (None = unknown).
+    `thresholds` = slider cutoffs; they change captions only, never grades."""
     _caution_banner(report)
 
     overall = report["overall"]
@@ -137,12 +119,9 @@ def render_health_panel(report: dict, ledger_count: int | None = None) -> None:
     cols = st.columns(3)
     for col, name in zip(cols, ("dsr", "pbo", "decay_ratio")):
         with col:
-            _metric_card(name, metrics[name], report["thresholds"], overall["driven_by"])
+            _metric_card(name, metrics[name], thresholds or report["thresholds"], overall["driven_by"],
+                         report["thresholds"])
 
-    st.divider()
-    _pbo_histogram(metrics["pbo"]["details"].get("lambdas", []))
-    st.divider()
-    _walk_forward_table(metrics["decay_ratio"])
 
     with st.expander("Raw report JSON"):
         st.json(report)
@@ -280,3 +259,16 @@ def render_walk_forward_tab(report: dict) -> None:
             color=alt.Color("window:N", title=None),
         )
         st.altair_chart(bars, width="stretch")
+
+
+def render_overview_tab(report: dict) -> None:
+    """Plain-English meaning of each card, then every warning in one list (never collapsed)."""
+    for name in ("dsr", "pbo", "decay_ratio"):
+        st.markdown(f"**{metric_title(name)}:** {CARD_EXPLAINERS[name]}")
+    st.info(HISTORY_NOTE)
+    warnings = combined_warnings(report)
+    if not warnings:
+        st.success("No warnings in this report.")
+        return
+    st.subheader(f"{warnings_heading(report)} ({len(warnings)})")
+    st.warning("\n".join(f"- **{src}:** {msg}" for src, msg in warnings))

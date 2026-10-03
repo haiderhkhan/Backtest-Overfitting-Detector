@@ -9,6 +9,10 @@ from __future__ import annotations
 
 import math
 
+# The library's own banding, reused (not copied) so slider labels can never
+# drift from report.py. Used ONLY for the secondary "what if" line.
+from overfitting_detector.report import _grade
+
 GRADE_COLORS = {
     "green": "#2e7d32",
     "yellow": "#f9a825",
@@ -277,3 +281,65 @@ def fold_table(folds: list[dict]) -> list[dict]:
     """Folds with readable, unit-labelled column names. Values are passed
     through untouched: dates stay the exact strings the report holds."""
     return [{label: f.get(key) for key, label in _FOLD_COLUMNS.items()} for f in folds or []]
+
+
+# --- Sidebar and Overview ---
+
+LIMITATIONS_URL = "https://github.com/haiderhkhan/Backtest-Overfitting-Detector/blob/main/docs/LIMITATIONS.md"
+FOOTER = f"These numbers are upper bounds. See [docs/LIMITATIONS.md]({LIMITATIONS_URL})."
+HISTORY_NOTE = ("The three checks don't use identical history. PBO uses only the weeks all "
+                "compared strategies share; walk-forward uses the winner's own history.")
+CARD_EXPLAINERS = {
+    "dsr": "The chance the winner's Sharpe is real after allowing for how many strategies were tried.",
+    "pbo": "How often the in-sample winner ranked in the bottom half of strategies on unseen data.",
+    "decay_ratio": "How much of the in-sample Sharpe survives on later, unseen periods.",
+}
+
+
+def tag_mismatch_banner(report_tag, picked_tag) -> str | None:
+    """Amber banner text when the ledger shows a different tag than the report's."""
+    if picked_tag is None or picked_tag == report_tag:
+        return None
+    if report_tag is None:
+        return f"This report has no tag recorded. You are viewing tag {picked_tag}."
+    return f"This report was computed for tag {report_tag}. You are viewing tag {picked_tag}."
+
+
+def slider_range(name: str, band: dict) -> tuple[float, float]:
+    """(low, high) for a range slider. PBO: green is the low cutoff; others: yellow is."""
+    g, y = band["green"], band["yellow"]
+    return (g, y) if not HIGHER_IS_BETTER[name] else (y, g)
+
+
+def band_from_range(name: str, lo_hi: tuple[float, float]) -> dict:
+    lo, hi = lo_hi
+    return {"green": lo, "yellow": hi} if not HIGHER_IS_BETTER[name] else {"green": hi, "yellow": lo}
+
+
+def what_if_line(name: str, metric: dict, user_thresholds: dict, report_thresholds: dict) -> str | None:
+    """Secondary label only. The report's grade stays the headline; this
+    never feeds back into the report or the card's grade."""
+    if user_thresholds.get(name) == report_thresholds.get(name) or is_missing(metric.get("value")):
+        return None
+    g = _grade(metric["value"], user_thresholds[name], HIGHER_IS_BETTER[name])
+    return f"with your cutoffs this would read: {grade_word(g)}"
+
+
+def combined_warnings(report: dict) -> list[tuple[str, str]]:
+    """(source, message) for the Overview: three metric warnings, then
+    data_warnings and sweep_warnings when present. Each message kept once."""
+    items = [(metric_title(n), w) for n, w in collect_warnings(report)]
+    items += [("Data", w) for w in report.get("data_warnings") or []]
+    items += [("Sweep", w) for w in report.get("sweep_warnings") or []]
+    seen, out = set(), []
+    for src, w in items:
+        if w not in seen:
+            seen.add(w)
+            out.append((src, w))
+    return out
+
+
+def warnings_heading(report: dict) -> str:
+    """Same heading the old caution banner used, so nothing is lost when it goes."""
+    title = "Insufficient history" if has_insufficient_history(report) else "Warnings"
+    return f"{title} — read the verdict with care."

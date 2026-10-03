@@ -179,3 +179,74 @@ def test_v5_fixture_missing_annualized_keys_are_grey_na_never_zero(key):
     assert key in out["reason"]
     assert f.detail_field(details, "raw_sharpe", 4)["text"] == "0.1067"  # present keys still show
     assert f.detail_field({"x": float("nan")}, "x")["reason"] == "x is null or NaN in the report."
+
+
+# --- Stage 7: sidebar and Overview ---
+
+import copy  # noqa: E402
+
+
+def test_tag_mismatch_banner():
+    assert f.tag_mismatch_banner("v5", "v5") is None
+    assert f.tag_mismatch_banner("v5", "v4") == "This report was computed for tag v5. You are viewing tag v4."
+    assert f.tag_mismatch_banner(None, "v4") == "This report has no tag recorded. You are viewing tag v4."
+    assert f.tag_mismatch_banner("v5", None) is None
+
+
+@pytest.mark.parametrize("name", ["pbo", "dsr", "decay_ratio"])
+def test_slider_range_round_trips(name):
+    band = {"pbo": {"green": 0.2, "yellow": 0.4}, "dsr": {"green": 0.95, "yellow": 0.5},
+            "decay_ratio": {"green": 0.7, "yellow": 0.4}}[name]
+    lo, hi = f.slider_range(name, band)
+    assert lo <= hi and f.band_from_range(name, (lo, hi)) == band
+
+
+@pytest.mark.parametrize("lo,hi", [(0.0, 0.0), (0.1, 0.3), (0.3, 0.9), (0.5, 0.6), (1.0, 1.0)])
+def test_sliders_never_change_the_report_grade(lo, hi):
+    rep = _make(dsr=0.70, pbo=0.30, decay=0.50)
+    before = copy.deepcopy(rep)
+    user = {n: f.band_from_range(n, (lo, hi)) for n in rep["metrics"]}
+    for name, m in rep["metrics"].items():
+        f.what_if_line(name, m, user, rep["thresholds"])
+        c = f.card_model(name, m, rep["overall"]["driven_by"])
+        assert c["grade"] == before["metrics"][name]["grade"]  # headline = report grade
+    assert rep == before  # report dict untouched, maths untouched
+
+
+def test_what_if_line_only_when_cutoffs_moved():
+    rep = _make(dsr=0.70)  # yellow under default cutoffs
+    th = rep["thresholds"]
+    assert f.what_if_line("dsr", rep["metrics"]["dsr"], th, th) is None
+    looser = {**th, "dsr": {"green": 0.60, "yellow": 0.50}}
+    assert f.what_if_line("dsr", rep["metrics"]["dsr"], looser, th) == "with your cutoffs this would read: PASS"
+    assert rep["metrics"]["dsr"]["grade"] == "yellow"
+    nan = _make(decay=float("nan"))
+    moved = {**th, "decay_ratio": {"green": 0.1, "yellow": 0.05}}
+    assert f.what_if_line("decay_ratio", nan["metrics"]["decay_ratio"], moved, th) is None
+
+
+def test_combined_warnings_from_v5_fixture():
+    rep = json.loads(V5.read_text(encoding="utf-8"))
+    out = f.combined_warnings(rep)
+    assert [s for s, _ in out] == [f.metric_title("pbo")] + ["Data"] * 4  # sweep_warnings is []
+    assert out[0][1].startswith("aligned to common window")
+
+
+def test_combined_warnings_missing_keys_empty_lists_and_duplicates():
+    rep = _make()
+    assert f.combined_warnings(rep) == []  # no optional keys at all
+    rep["metrics"]["dsr"]["warnings"] = ["same msg"]
+    rep["data_warnings"] = None
+    rep["sweep_warnings"] = ["same msg", "sweep only"]
+    assert f.combined_warnings(rep) == [(f.metric_title("dsr"), "same msg"), ("Sweep", "sweep only")]
+
+
+def test_old_caution_banner_content_is_all_on_cards_and_overview():
+    """The comparison that allows deleting the old banner: nothing it showed is lost."""
+    reps = [json.loads(V5.read_text(encoding="utf-8")), _report(["only 3 strategies (< 5); PBO is coarse"])]
+    for rep in reps:
+        overview = {w for _, w in f.combined_warnings(rep)}
+        for name, msg in f.collect_warnings(rep):  # exactly what the banner listed
+            assert msg in overview
+            assert msg in f.card_model(name, rep["metrics"][name])["warnings"]
+    assert f.warnings_heading(_report()).startswith("Insufficient history")
