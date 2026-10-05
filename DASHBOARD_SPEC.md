@@ -183,7 +183,7 @@ data/psx_trials.db ──► panel calls library (read-only) ──► report di
 4. **[rev2] Alignment info is unstructured.** PBO's common-window cut is only a free-text warning. Suggested later `report.py` change: add `weeks_used` and `weeks_total` to `pbo.details`.
 5. **Threshold direction is not stored** in `report["thresholds"]`. Hard-code it in the panel.
 6. **[rev2] PBO verdict wording is suspect.** At PBO 0.40 the text says "about a 1-in-2 chance", but 0.40 is 2-in-5. The wording is probably tied to the band, not the value. Needs its own go in `report.py`. The panel shows the report's text as-is and does not rewrite it.
-7. **[rev2] `num_combinations` was 70 (C(8,4)), not 12,870 (16 partitions).** Likely the sweep passes 8 partitions to fit 312 aligned weeks. Unconfirmed. Panel reads it from the report.
+7. **[rev2] `num_combinations` was 70 (C(8,4)) in the v5 run, not 12,870 (16 partitions).** Checked 2026-10-05: the 8 was copied from the synthetic demo `example.py` (commit 99b12d3), before PBO alignment existed; it was not chosen to fit 312 aligned weeks (16 partitions give 19-week chunks, above the 15-week minimum). The scripts now use the library default (16). Panel reads it from the report.
 8. **[rev2] Value trials are a price-reversal proxy**, not real fundamentals. Surface it (§5, Trial ledger).
 9. **PBO pile-up on demo data is expected** (most lambdas at the maximum). Real PSX sweeps are messier, as the v5 lambdas show.
 

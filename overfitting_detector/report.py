@@ -79,12 +79,20 @@ def _pbo_verdict(pbo: float | None, grade: str) -> str:
             "The candidate set does not contain meaningfully different strategies "
             "(or none of them has an edge); this is not evidence of overfitting per se."
         )
-    odds = f"about a 1-in-{round(1 / pbo)} chance" if pbo > 0 else "essentially no chance"
-    return {
-        "green": f"PBO = {pbo:.2f} — low risk: {odds} this result is a selection artifact.",
-        "yellow": f"PBO = {pbo:.2f} — moderate risk: {odds} this result is a selection artifact, not real skill.",
-        "red": f"PBO = {pbo:.2f} — high risk: {odds} the in-sample winner underperforms out of sample.",
-    }[grade]
+    # PBO is a share of splits, so say exactly that. No "1-in-N" odds (lossy:
+    # 0.40 printed as 1-in-2) and no claim that the strategy itself is fake.
+    tone = {"green": "low", "yellow": "moderate", "red": "high"}[grade]
+    return (f"PBO = {pbo:.2f}: {tone} risk. In {_share(pbo)} of splits the in-sample winner "
+            "ranked in the bottom half out of sample.")
+
+
+def _share(p: float) -> str:
+    """Percent of splits; never rounds a real nonzero share to '0%' or a partial one to '100%'."""
+    if 0 < p < 0.005:
+        return "under 1%"
+    if 0.995 < p < 1:
+        return "over 99%"
+    return f"{p:.0%}"
 
 
 def _dsr_verdict(dsr: float | None, grade: str) -> str:

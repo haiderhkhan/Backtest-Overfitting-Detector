@@ -34,7 +34,7 @@ from overfitting_detector import (  # noqa: E402
 DB = str(ROOT / "data" / "psx_trials.db")
 
 
-def report_for_tag(tag: str, db_path: str = DB, num_partitions: int = 8) -> dict:
+def report_for_tag(tag: str, db_path: str = DB) -> dict:
     trials = get_all_trials(tag=tag, db_path=db_path)
     winner = trials.sort_values("sharpe_ratio").iloc[-1]
     wr = get_trial_returns(winner["trial_id"], db_path=db_path)
@@ -44,7 +44,7 @@ def report_for_tag(tag: str, db_path: str = DB, num_partitions: int = 8) -> dict
     )
     # cut warm-up / early end so every trial has a return; DSR keeps the full matrix + count
     pbo_matrix, alignment = align_to_common_start(matrix)
-    pbo = compute_pbo(pbo_matrix, num_partitions, alignment=alignment)
+    pbo = compute_pbo(pbo_matrix, alignment=alignment)  # library default partitions (16)
     wf = walk_forward_validate(wr, "3Y", "6M", "6M")
     rep = generate_health_report(dsr, pbo, wf)
     rep["tag"] = tag

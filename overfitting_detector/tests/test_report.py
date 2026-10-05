@@ -218,3 +218,32 @@ def test_unknown_severity_tweak_never_changes_the_overall_label(g):
         assert rep["overall"]["label"] != "PASS"
     if "red" not in g and "unknown" in g:
         assert rep["overall"]["grade"] == "unknown"  # the missing check is the one named
+
+
+# --- PBO verdict says a PERCENT of splits, never "1-in-N" odds ---
+
+_TAIL = " of splits the in-sample winner ranked in the bottom half out of sample."
+
+
+@pytest.mark.parametrize("pbo,expected", [
+    (0.0, "PBO = 0.00: low risk. In 0%" + _TAIL),
+    (0.20, "PBO = 0.20: moderate risk. In 20%" + _TAIL),
+    (0.40, "PBO = 0.40: moderate risk. In 40%" + _TAIL),   # old text: "about a 1-in-2 chance"
+    (2 / 3, "PBO = 0.67: high risk. In 67%" + _TAIL),
+    (0.95, "PBO = 0.95: high risk. In 95%" + _TAIL),       # old text: "about a 1-in-1 chance"
+    (1.0, "PBO = 1.00: high risk. In 100%" + _TAIL),
+])
+def test_pbo_verdict_is_a_percent_of_splits(pbo, expected):
+    assert generate_health_report(_dsr(0.99), _pbo(pbo), _wf(0.9))["metrics"]["pbo"]["verdict"] == expected
+
+
+def test_pbo_verdict_tiny_and_near_one_shares_are_not_rounded_away():
+    v = lambda p: generate_health_report(_dsr(0.99), _pbo(p), _wf(0.9))["metrics"]["pbo"]["verdict"]  # noqa: E731
+    assert "In under 1% of splits" in v(1 / 12870)   # 1 split of 12,870 is not "0%"
+    assert "In over 99% of splits" in v(12869 / 12870)
+
+
+def test_no_pbo_verdict_quotes_odds_or_claims_the_result_is_fake():
+    for p in [i / 100 for i in range(101)]:
+        v = generate_health_report(_dsr(0.99), _pbo(p), _wf(0.9))["metrics"]["pbo"]["verdict"]
+        assert "1-in-" not in v and "chance" not in v and "selection artifact" not in v

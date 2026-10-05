@@ -53,7 +53,7 @@ print(f"Winner: lookback={winner['params']['lookback_weeks']}  annualized Sharpe
 dsr = deflated_sharpe_ratio(winner_returns, **get_dsr_inputs(tag="example", db_path=DB))
 
 # 4. PBO: does the in-sample winner hold up out of sample, across all splits?
-pbo = compute_pbo(get_returns_matrix(trial_ids, db_path=DB), num_partitions=8)
+pbo = compute_pbo(get_returns_matrix(trial_ids, db_path=DB))  # library default partitions (16)
 
 # 5. Walk-forward: does the winner decay through time?
 wf = walk_forward_validate(winner_returns, train_window="3Y", test_window="6M", step="6M")

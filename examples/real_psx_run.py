@@ -64,7 +64,7 @@ def main(grid_version: str = GRID_VERSION) -> dict:
     )  # num_trials_mode stays "raw"; dsr_effective_n is reported alongside
     # cut warm-up / early end so every trial has a return; DSR keeps the full matrix + count
     pbo_matrix, alignment = align_to_common_start(matrix)
-    pbo = compute_pbo(pbo_matrix, num_partitions=8, alignment=alignment)
+    pbo = compute_pbo(pbo_matrix, alignment=alignment)  # library default partitions (16)
     wf = walk_forward_validate(winner_returns, train_window="3Y", test_window="6M", step="6M")
     report = generate_health_report(dsr, pbo, wf)
     report["data_warnings"] = rets["warnings"]
