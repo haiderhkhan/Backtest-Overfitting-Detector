@@ -201,9 +201,12 @@ def dsr_dual_lines(details: dict) -> list[dict]:
     raw_dsr = details.get("dsr_raw_n")
     raw_text = "not computed" if is_missing(raw_dsr) else format_value(raw_dsr, 3)  # never "nan"
     raw = {"text": f"Raw N ({format_value(raw_n, 0)}): DSR = {raw_text}", "headline": mode == "raw"}
-    if is_missing(eff_n) or is_missing(eff_dsr):
+    if is_missing(eff_n):
         eff = {"text": f"Effective N not computed. All {format_value(raw_n, 0)} trials treated as "
                        "independent (the strict choice).", "headline": False}
+    elif is_missing(eff_dsr):  # N was found; only its DSR failed. Do not claim N is missing.
+        eff = {"text": f"Effective-N DSR could not be computed ({format_value(eff_n, 0)} independent bets found).",
+               "headline": False}
     else:
         eff = {"text": f"Effective N ({format_value(eff_n, 0)}): DSR = {format_value(eff_dsr, 3)}",
                "headline": mode == "effective"}

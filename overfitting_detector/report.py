@@ -107,7 +107,7 @@ def _dsr_verdict(dsr: float | None, grade: str) -> str:
 
 def _decay_verdict(ratio, grade: str) -> str:
     if grade == "unknown":
-        return "Decay ratio undefined — in-sample Sharpe is ~0 or no folds ran."
+        return "Decay ratio not computed: the value is missing or NaN."  # cause, if known, is in warnings
     return {
         "green": f"Decay ratio = {ratio:.2f} — out-of-sample keeps {ratio:.0%} of in-sample Sharpe; holds up through time.",
         "yellow": f"Decay ratio = {ratio:.2f} — out-of-sample keeps only {ratio:.0%} of in-sample Sharpe; noticeable decay.",

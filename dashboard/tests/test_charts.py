@@ -70,13 +70,35 @@ def test_headline_follows_num_trials_mode():
     assert [ln["headline"] for ln in lines] == [False, True]
 
 
-@pytest.mark.parametrize("missing", ["num_trials_effective", "dsr_effective_n"])
-def test_null_effective_n_shows_exact_spec_sentence(missing):
-    lines = f.dsr_dual_lines(_with_annualized(**{missing: None})["details"])
+def test_null_effective_n_shows_exact_spec_sentence():
+    lines = f.dsr_dual_lines(_with_annualized(num_trials_effective=None)["details"])
     assert lines[1]["text"] == (
         "Effective N not computed. All 708 trials treated as independent (the strict choice)."
     )
     assert lines[0]["text"] == "Raw N (708): DSR = 0.003" and lines[0]["headline"]
+
+
+@pytest.mark.parametrize("bad", [None, float("nan")])
+def test_effective_n_found_but_its_dsr_missing_does_not_claim_n_is_missing(bad):
+    """Queue S4: effective N = 14 exists; only its DSR is NaN/None."""
+    lines = f.dsr_dual_lines(_with_annualized(dsr_effective_n=bad)["details"])
+    assert lines[1] == {"text": "Effective-N DSR could not be computed (14 independent bets found).",
+                        "headline": False}
+    assert "treated as independent" not in lines[1]["text"] and "nan" not in lines[1]["text"]
+
+
+def test_nan_decay_verdict_says_not_computed_without_guessing_a_cause():
+    """Queue S4: the card shows the report's verdict as-is, so the report must not guess."""
+    rep = generate_health_report(
+        {"dsr": 0.99, "raw_sharpe": 0.2, "expected_max_sr": 0.1, "sharpe_std_error": 0.05,
+         "overfitting_gap": 0.1, "num_trials": 5, "periods_per_year": 52, "warnings": []},
+        {"pbo": 0.1, "lambdas": [], "num_combinations": 70, "num_strategies": 16, "warnings": []},
+        {"folds": None, "decay_ratio": float("nan"), "num_folds": 7, "warnings": []},
+    )
+    c = f.card_model("decay_ratio", rep["metrics"]["decay_ratio"])
+    assert c["verdict"] == "Decay ratio not computed: the value is missing or NaN."
+    assert "Sharpe is ~0" not in c["verdict"] and "no folds" not in c["verdict"]
+    assert c["value_text"] == "n/a" and c["style"] == "unknown"
 
 
 # --- why red / yellow ---
