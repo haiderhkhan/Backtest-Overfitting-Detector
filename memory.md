@@ -36,12 +36,23 @@ don't remove old entries.
 | 2026-09-18 | DSR headline uses RAW trial count by default; effective-N DSR is always reported beside it, never substituted silently |
 | 2026-09-18 | Sharpe unit is explicit everywhere: `sharpe_basis` column in DB, `sharpe_basis` arg on DSR, `get_dsr_inputs()` is the only sanctioned path from log to DSR |
 | 2026-09-30 | Docs describe real code behavior; the code is the source of truth over design-time docs |
+| 2026-10-03 | Each sweep gets a unique UTC-suffixed tag; run_sweep aborts if the tag already has trials |
+| 2026-10-03 | v5 tag 2026-10-03 cleaned from 708 to 256 trials (two full runs plus one interrupted run piled up); backup kept at data/psx_trials.backup-2026-10-03.db |
+| 2026-10-04 | Dashboard is read-only: dashboard/data.py opens SQLite with mode=ro and its own SELECTs; it never uses trial_log._connect() |
+| 2026-10-04 | Real panel = dashboard/health_app.py; old demo app.py (mock_engine) kept separately; the real app never imports mock_engine |
+| 2026-10-04 | Panel reads a saved report JSON (default: v5 fixture); live recompute per tag is a separate, still-open decision |
+| 2026-10-04 | Panel never re-grades: shows report grades; cutoff sliders change labels only (what-if line reuses report._grade) |
+| 2026-10-04 | Units converted once, in report.py: raw_sharpe_annualized + expected_max_sr_annualized via periods_per_year; raw_sharpe stays weekly |
+| 2026-10-04 | PBO lambda range is ±ln(N) (checked in pbo.py); PBO text says "ranked in the bottom half" (below-median rank, not average) |
+| 2026-10-04 | Amber note when DSR num_trials_raw differs from the ledger count for the tag (708-vs-256 guard) |
+| 2026-10-04 | Non-finite returns (NaN, ±inf) are dropped AND counted in DSR warnings (returns and matrix dates); warn, never raise |
+| 2026-10-04 | NaN/None DSR, PBO, decay -> stored as None, grade "unknown" (verdict "not computed" for DSR/PBO; decay keeps its "undefined" verdict); unknown ranks between yellow and red, never PASS; pbo_diagnosis(NaN) = "unknown" |
 
 ## Open questions
 
 Things not yet decided — resolve before the phase that needs them.
 
-- Engine now real but crude (no costs, theoretical shorts). Next: long-only + cost_bps.
+- Live report compute per tag vs saved JSON is undecided.
 - Survivorship bias in universe.yaml; psxdata has no point-in-time index membership.
 - Will the green/yellow/red thresholds need recalibrating once real trial data exists?
 - PBO silently drops misaligned dates (documented as a Known gap in
@@ -51,6 +62,30 @@ Things not yet decided — resolve before the phase that needs them.
 ## Session log
 
 Newest entry on top.
+
+### 2026-10-04 — Bad-data fix: no more silent NaN/inf (Claude Code, session 12)
+Parked items 6-8 closed. deflated_sharpe.py now drops AND counts non-finite
+returns (NaN, +/-inf) and non-finite matrix dates, warning in both places
+(warn, never raise). report.py: NaN/None DSR, PBO or decay is stored as None
+and graded "unknown" (DSR/PBO verdict "not computed"; decay keeps its old
+"undefined" verdict); overall is never PASS. pbo_diagnosis(NaN) = "unknown".
+DSR line shows "not computed", compare_runs handles None. 265 tests, fixture
+and DB unchanged. Next: decide live report compute; fix the two misleading
+dashboard sentences (effective-N DSR NaN, decay NaN reason).
+
+### 2026-10-04 — Dashboard build, DASHBOARD_SPEC rev 2 Steps 0-7 (Claude Code, session 11)
+Step 0: report.py adds raw_sharpe_annualized / expected_max_sr_annualized
+(periods_per_year now in the DSR result; warns if missing). Then built the
+real panel, dashboard/health_app.py: banner, 3 cards (driver outlined, grey
+for null/NaN, "Strategies indistinguishable" badge, low evidence < 5 folds),
+context strip with 708-vs-256 mismatch note, tabs Overview / DSR (dual N,
+units labelled) / PBO (binned lambdas, ±ln N, 28 of 70) / Walk-forward
+(decay 0.63 = mean OOS / mean IS, checked) / Trial ledger (read-only
+data.py, proxy badge, per-tag counts). Sidebar: ledger tag picker, label-only
+sliders, refresh. Old caution banner replaced by one above-tabs line.
+Proofs: grep shows no writes; DB 1,434 / 674,271 rows before = after; core
+imports without streamlit. 185 tests. v5 fixture: FAIL, driven by DSR.
+Next: decide live report computation vs saved JSON.
 
 ### 2026-09-30 — Docs sync + accidental Phase 1 rebuild reverted (chat + Claude Code, session 10)
 A stale ROADMAP.md (all boxes unticked) made a fresh prompt rebuild
