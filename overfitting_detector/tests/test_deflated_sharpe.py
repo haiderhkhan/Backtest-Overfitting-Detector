@@ -202,3 +202,28 @@ def test_clean_matrix_adds_no_new_warning():
     out = deflated_sharpe_ratio(_normal(n=260), num_trials=4, trial_sharpes=SHARPES[:4],
                                 trial_returns_matrix=_matrix(4, n=260))
     assert out["warnings"] == []
+
+
+
+# --- S2: zero-variance candidate and non-finite trial Sharpes ---
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # scipy skew/kurtosis of a flat line
+def test_flat_candidate_gives_nan_dsr_not_about_one():
+    from overfitting_detector import generate_health_report
+    flat = pd.Series(0.001, index=pd.date_range("2016-01-08", periods=260, freq="W-FRI"))
+    out = deflated_sharpe_ratio(flat, num_trials=5, trial_sharpes=SHARPES)
+    assert math.isnan(out["dsr"]) and math.isnan(out["raw_sharpe"])  # was Sharpe ~1e15, DSR ~1.0
+    assert "candidate returns have zero variance; DSR not computed" in out["warnings"]
+    rep = generate_health_report(out, {"pbo": 0.1, "lambdas": [], "num_combinations": 2, "num_strategies": 5,
+                                       "warnings": []}, {"folds": None, "decay_ratio": 0.9, "num_folds": 6, "warnings": []})
+    assert rep["metrics"]["dsr"]["grade"] == "unknown" and rep["metrics"]["dsr"]["value"] is None
+
+
+def test_non_finite_trial_sharpes_leave_the_variance_with_a_count():
+    r = _normal(n=260)
+    dirty = [0.05, float("nan"), 0.1, float("inf"), 0.02, 0.08, 0.12]
+    out = deflated_sharpe_ratio(r, num_trials=7, trial_sharpes=dirty)  # inf no longer looks "annualized"
+    assert "dropped 2 non-finite trial Sharpes from the Sharpe variance (num_trials stays 7)" in out["warnings"]
+    assert out["num_trials_raw"] == 7
+    clean = deflated_sharpe_ratio(r, num_trials=7, trial_sharpes=SHARPES)  # same 5 finite values
+    assert out["expected_max_sr"] == clean["expected_max_sr"] and out["dsr"] == clean["dsr"]

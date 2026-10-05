@@ -12,6 +12,20 @@ import pandas as pd
 
 PERIODS_PER_YEAR = 52  # weekly data
 
+# A return series whose finite values spread less than this (absolute std of
+# weekly returns) is treated as having NO spread. Rounding can leave a constant
+# series with a std of ~1e-19 instead of 0, and its Sharpe then explodes to ~1e16.
+# Real strategies sit near 1e-2, so 1e-12 only catches flat lines.
+ZERO_VARIANCE_TOL = 1e-12
+
+
+def has_zero_variance(values) -> bool:
+    """True if the finite values have no spread (std <= ZERO_VARIANCE_TOL)
+    or there are fewer than 2 of them. The one shared test for "flat line"."""
+    a = np.asarray(values, dtype=float)
+    a = a[np.isfinite(a)]
+    return len(a) < 2 or float(np.std(a, ddof=1)) <= ZERO_VARIANCE_TOL
+
 
 # Two Sharpe functions, named by UNIT, on purpose. A per-period Sharpe and
 # an annualized Sharpe differ by sqrt(52) — mixing them up inside DSR gives

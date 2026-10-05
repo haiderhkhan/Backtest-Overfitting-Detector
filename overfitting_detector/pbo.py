@@ -20,7 +20,7 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
-from .metrics import PERIODS_PER_YEAR
+from .metrics import PERIODS_PER_YEAR, has_zero_variance
 
 MIN_STRATEGIES = 5
 MIN_ROWS_PER_CHUNK = 15
@@ -131,6 +131,17 @@ def compute_pbo(
             f"dropped {dropped} of {rows_before} dates ({drop_fraction:.1%}) "
             "where some strategy had no return; PBO ran on the rest"
         )
+    # A flat line has no real Sharpe (rounding can make it ~1e16 and "win"
+    # every split), so it is left out of the comparison, loudly.
+    flat = [c for c in M.columns if has_zero_variance(M[c])]
+    if flat:
+        names = ", ".join(map(str, flat[:3])) + (", ..." if len(flat) > 3 else "")
+        warnings.append(f"excluded {len(flat)} zero-variance strategies ({names})")
+        M = M.drop(columns=flat)
+        N = M.shape[1]
+        if N < 2:  # nothing left to compare: pbo None -> graded "unknown" by the report
+            return {"pbo": None, "lambdas": [], "omegas": [], "num_combinations": 0,
+                    "num_strategies": N, "num_partitions": num_partitions, "warnings": warnings}
     if N < MIN_STRATEGIES:
         warnings.append(f"only {N} strategies (< {MIN_STRATEGIES}); PBO is coarse")
     rows_per_chunk = T // num_partitions

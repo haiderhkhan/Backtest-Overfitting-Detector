@@ -290,15 +290,22 @@ def test_numpy_pbo_equals_reference_on_random_matrices(rows, strats, parts, seed
     _assert_same(_matrix(rows, strats, seed, signal_col=0, signal=0.002), num_partitions=parts)
 
 
-def test_numpy_pbo_equals_reference_with_tied_and_constant_columns():
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_constant_columns_are_excluded_and_ties_still_match_reference():
+    """Was an equivalence test; the S2 guard deliberately changes the constant
+    columns (now excluded). Ties among real columns still match the reference."""
     m = _matrix(240, 8, 7)
     m["s3"] = m["s0"]          # exact duplicate -> tied Sharpes in every split
     m["s5"] = m["s1"]
-    m["s6"] = 0.0              # constant zero: Sharpe 0.0
-    m["s7"] = 0.001            # constant non-zero: rounding-noise Sharpe in the old code, reproduced
-    _assert_same(m, num_partitions=8)
+    m["s6"] = 0.0              # constant zero
+    m["s7"] = 0.001            # constant non-zero (old code: rounding-noise Sharpe ~1e16)
+    new = compute_pbo(m, num_partitions=8)
+    assert new["warnings"] == ["excluded 2 zero-variance strategies (s6, s7)"]
+    ref = _reference_compute_pbo(m.drop(columns=["s6", "s7"]), num_partitions=8)
+    assert {**new, "warnings": []} == ref
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # inf - inf inside the Sharpe maths
 def test_numpy_pbo_equals_reference_with_dropped_dates_inf_and_alignment_note():
     m = _matrix(300, 6, 8)
     m.iloc[[10, 50, 90], 2] = np.nan   # 1% of dates dropped -> warning
@@ -307,3 +314,41 @@ def test_numpy_pbo_equals_reference_with_dropped_dates_inf_and_alignment_note():
     out = _assert_same(m, num_partitions=8, alignment=info)
     assert out["warnings"][0].startswith("aligned to common window")
     assert any(w.startswith("dropped 3 of 300 dates") for w in out["warnings"])
+
+
+# --- S2: zero-variance guard (parked item 17) ---
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_constant_column_among_five_is_excluded_and_never_wins():
+    m = _matrix(200, 5, 11)
+    m["flat"] = 0.001
+    old = _reference_compute_pbo(m, num_partitions=8)
+    # Old behaviour, for the record: the flat line had Sharpe ~1e16, won EVERY split
+    # in-sample and ranked best out of sample, so every lambda was ln(6) and PBO was 0.
+    assert old["lambdas"] == pytest.approx([math.log(6)] * 70) and old["pbo"] == 0.0
+    new = compute_pbo(m, num_partitions=8)
+    assert new["warnings"] == ["excluded 1 zero-variance strategies (flat)"]
+    assert new["num_strategies"] == 5
+    assert {**new, "warnings": []} == compute_pbo(m.drop(columns=["flat"]), num_partitions=8)
+
+
+def test_all_zero_column_is_excluded_the_same_way():
+    m = _matrix(200, 5, 12)
+    m["never_trades"] = 0.0
+    new = compute_pbo(m, num_partitions=8)
+    assert new["warnings"] == ["excluded 1 zero-variance strategies (never_trades)"]
+    assert {**new, "warnings": []} == compute_pbo(m.drop(columns=["never_trades"]), num_partitions=8)
+
+
+def test_only_one_real_column_left_gives_unknown_not_a_number():
+    from overfitting_detector import generate_health_report
+    m = _matrix(100, 1, 13)
+    m["flat_a"], m["flat_b"], m["flat_c"], m["flat_d"] = 0.0, 0.001, 0.002, -0.001
+    out = compute_pbo(m, num_partitions=4)
+    assert out["pbo"] is None and out["num_combinations"] == 0 and out["lambdas"] == []
+    assert out["warnings"][0] == "excluded 4 zero-variance strategies (flat_a, flat_b, flat_c, ...)"
+    dsr = {"dsr": 0.99, "raw_sharpe": 0.2, "expected_max_sr": 0.1, "sharpe_std_error": 0.05,
+           "overfitting_gap": 0.1, "num_trials": 5, "periods_per_year": 52, "warnings": []}
+    rep = generate_health_report(dsr, out, {"folds": None, "decay_ratio": 0.9, "num_folds": 6, "warnings": []})
+    assert rep["metrics"]["pbo"]["grade"] == "unknown" and rep["metrics"]["pbo"]["diagnosis"] == "unknown"
+    assert rep["overall"]["label"] != "PASS"

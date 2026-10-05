@@ -185,6 +185,7 @@ def test_all_three_nan_round_trip_as_strict_json():
     assert json.loads(text) == rep
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # scipy skew/kurtosis of a flat line
 def test_all_zero_returns_give_unknown_dsr_through_the_real_library():
     import numpy as np
     from overfitting_detector import deflated_sharpe_ratio
@@ -196,7 +197,9 @@ def test_all_zero_returns_give_unknown_dsr_through_the_real_library():
     assert m["grade"] == "unknown" and m["value"] is None and m["details"]["sharpe_std_error"] is None
     assert rep["overall"]["label"] == "CAUTION"
     json.dumps(rep, allow_nan=False)
-    assert np.isfinite(m["details"]["raw_sharpe"])
+    # S2 guard: a flat line has NO Sharpe (was 0.0); stored as None, with a warning.
+    assert m["details"]["raw_sharpe"] is None
+    assert "candidate returns have zero variance; DSR not computed" in m["warnings"]
 
 
 _VALUES = {

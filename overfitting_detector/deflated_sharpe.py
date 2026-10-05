@@ -31,7 +31,7 @@ from scipy import stats
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import squareform
 
-from .metrics import PERIODS_PER_YEAR, sharpe_per_period
+from .metrics import PERIODS_PER_YEAR, has_zero_variance, sharpe_per_period
 
 EULER_MASCHERONI = 0.5772156649015329
 MIN_OBS_FOR_MOMENTS = 30  # below this, skew/kurtosis estimates are noise
@@ -149,7 +149,14 @@ def deflated_sharpe_ratio(
     # trial_sharpes are converted to match if the caller says they are
     # annualized. Both then live on the same time scale as T.
     sr = sharpe_per_period(r, 0.0, periods_per_year)
+    flat_candidate = has_zero_variance(r)
+    if flat_candidate:
+        sr = float("nan")  # a flat line has no Sharpe (rounding can make it ~1e16); DSR -> NaN -> "unknown"
     scale = math.sqrt(periods_per_year)
+    # Non-finite trial Sharpes cannot enter the variance V; num_trials stays the raw count.
+    num_given_sharpes = len(trial_sharpes)
+    trial_sharpes = [float(s) for s in trial_sharpes if math.isfinite(float(s))]
+    num_bad_sharpes = num_given_sharpes - len(trial_sharpes)
     if sharpe_basis == "annualized":
         trial_sharpes = [float(s) / scale for s in trial_sharpes]
     elif trial_sharpes and max(abs(float(s)) for s in trial_sharpes) > MAX_PLAUSIBLE_PER_PERIOD_SHARPE:
@@ -162,6 +169,11 @@ def deflated_sharpe_ratio(
     warnings: list[str] = []
     if num_non_finite:
         warnings.append(f"dropped {num_non_finite} non-finite returns")
+    if flat_candidate:
+        warnings.append("candidate returns have zero variance; DSR not computed")
+    if num_bad_sharpes:
+        warnings.append(f"dropped {num_bad_sharpes} non-finite trial Sharpes from the Sharpe variance "
+                        f"(num_trials stays {int(num_trials)})")
 
     # Step 1: standard error of the Sharpe estimate, corrected for
     # non-normal returns. KURTOSIS CONVENTION: the formula wants
@@ -186,8 +198,8 @@ def deflated_sharpe_ratio(
             "N=1: no multiple-testing correction possible; SR_0 set to 0 so "
             "DSR is just the plain significance of SR"
         )
-    elif len(trial_sharpes) != N_raw:
-        warnings.append(f"len(trial_sharpes)={len(trial_sharpes)} != num_trials={N_raw}")
+    elif num_given_sharpes != N_raw:
+        warnings.append(f"len(trial_sharpes)={num_given_sharpes} != num_trials={N_raw}")
 
     N_eff = None
     if trial_returns_matrix is not None:
