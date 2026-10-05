@@ -54,6 +54,11 @@ def report_for_tag(tag: str, db_path: str = DB, num_partitions: int = 8) -> dict
     return rep
 
 
+def _round(x, digits: int):
+    """None (a check that was not computed) stays None instead of crashing round()."""
+    return None if x is None else round(x, digits)
+
+
 def summary_table(reports: list[dict]) -> pd.DataFrame:
     rows = []
     for r in reports:
@@ -62,14 +67,13 @@ def summary_table(reports: list[dict]) -> pd.DataFrame:
             "tag": r["tag"],
             "trials": r["num_trials"],
             "winner": json.dumps(r["winner_params"], separators=(",", ":")),
-            "sharpe": round(r["winner_sharpe_annualized"], 2),
+            "sharpe": _round(r["winner_sharpe_annualized"], 2),
             "effective_n": m["dsr"]["details"]["num_trials_effective"],
-            "dsr_raw_n": round(m["dsr"]["details"]["dsr_raw_n"], 3),
-            "dsr_effective_n": None if m["dsr"]["details"]["dsr_effective_n"] is None
-                               else round(m["dsr"]["details"]["dsr_effective_n"], 3),
-            "pbo": round(m["pbo"]["value"], 3),
+            "dsr_raw_n": _round(m["dsr"]["details"]["dsr_raw_n"], 3),
+            "dsr_effective_n": _round(m["dsr"]["details"]["dsr_effective_n"], 3),
+            "pbo": _round(m["pbo"]["value"], 3),
             "pbo_dx": m["pbo"].get("diagnosis"),
-            "decay": None if m["decay_ratio"]["value"] is None else round(m["decay_ratio"]["value"], 2),
+            "decay": _round(m["decay_ratio"]["value"], 2),
             "n_folds": m["decay_ratio"]["details"]["n_folds"],
             "grade": r["overall"]["label"],
         })

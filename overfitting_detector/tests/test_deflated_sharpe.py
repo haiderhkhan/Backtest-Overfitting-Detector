@@ -156,3 +156,49 @@ def test_signed_distance_keeps_mirror_strategies_separate():
     five = _matrix(5, seed=10)
     mirrors = pd.concat([five, (-five).add_prefix("neg_")], axis=1)
     assert effective_num_trials(mirrors) == 10
+
+
+# --- non-finite data: dropped AND counted, never silent (parked item 6) ---
+
+SHARPES = [0.05, 0.1, 0.02, 0.08, 0.12]
+
+
+def test_three_nan_in_260_rows_warns_three_dropped_and_still_computes():
+    r = _normal(n=260)
+    r.iloc[[10, 100, 200]] = np.nan
+    out = deflated_sharpe_ratio(r, num_trials=5, trial_sharpes=SHARPES)
+    assert "dropped 3 non-finite returns" in out["warnings"]
+    assert out["num_observations"] == 257 and math.isfinite(out["dsr"])
+
+
+def test_nan_and_inf_are_counted_together_and_inf_no_longer_zeroes_the_sharpe():
+    clean = _normal(n=260)
+    r = clean.copy()
+    r.iloc[[5, 6]] = np.nan
+    r.iloc[7] = np.inf
+    r.iloc[8] = -np.inf
+    out = deflated_sharpe_ratio(r, num_trials=5, trial_sharpes=SHARPES)
+    assert "dropped 4 non-finite returns" in out["warnings"]
+    expected = deflated_sharpe_ratio(clean.drop(clean.index[5:9]), num_trials=5, trial_sharpes=SHARPES)
+    assert out["raw_sharpe"] == pytest.approx(expected["raw_sharpe"]) and out["raw_sharpe"] != 0.0
+
+
+def test_clean_returns_add_no_new_warning():
+    out = deflated_sharpe_ratio(_normal(n=260), num_trials=5, trial_sharpes=SHARPES)
+    assert out["warnings"] == []
+
+
+def test_matrix_dates_with_non_finite_values_are_counted():
+    m = _matrix(4, n=260)
+    m.iloc[:52, 0] = np.nan  # a 1-year look-back warm-up
+    m.iloc[100, 2] = np.inf
+    out = deflated_sharpe_ratio(_normal(n=260), num_trials=4, trial_sharpes=SHARPES[:4], trial_returns_matrix=m)
+    assert ("dropped 53 dates with non-finite returns before computing effective N "
+            "(207 of 260 dates used)") in out["warnings"]
+    assert out["num_trials_effective"] is not None
+
+
+def test_clean_matrix_adds_no_new_warning():
+    out = deflated_sharpe_ratio(_normal(n=260), num_trials=4, trial_sharpes=SHARPES[:4],
+                                trial_returns_matrix=_matrix(4, n=260))
+    assert out["warnings"] == []

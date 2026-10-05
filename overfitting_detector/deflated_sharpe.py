@@ -47,6 +47,11 @@ NUM_TRIALS_MODES = ("raw", "effective")
 DEFAULT_CLUSTER_MAX_DISTANCE = 0.5
 
 
+def _finite_rows(data) -> np.ndarray:
+    """True for each row whose values are all finite (no NaN, no +/-inf)."""
+    return np.isfinite(pd.DataFrame(data).to_numpy(dtype=float)).all(axis=1)
+
+
 def effective_num_trials(
     trial_returns_matrix: pd.DataFrame,
     max_distance: float = DEFAULT_CLUSTER_MAX_DISTANCE,
@@ -67,7 +72,8 @@ def effective_num_trials(
     signed=False: distance = 1 - |corr|. Mirrors merge. Use only if you
         genuinely would have flipped the sign of any losing strategy.
     """
-    M = pd.DataFrame(trial_returns_matrix).dropna(how="any")
+    M = pd.DataFrame(trial_returns_matrix)
+    M = M[_finite_rows(M)]  # dates where any trial is NaN/inf; counted + warned in deflated_sharpe_ratio
     n = M.shape[1]
     if n <= 1:
         return n
@@ -122,7 +128,10 @@ def deflated_sharpe_ratio(
     All returned Sharpe numbers (raw_sharpe, expected_max_sr, ...) are
     PER-PERIOD; raw_sharpe_annualized is added for human reading.
     """
-    r = pd.Series(returns).dropna().astype(float)
+    s = pd.Series(returns).astype(float)
+    finite = _finite_rows(s)
+    r = s[finite]
+    num_non_finite = int((~finite).sum())
     T = len(r)
     if T < 3:
         raise ValueError("need at least 3 return observations")
@@ -151,6 +160,8 @@ def deflated_sharpe_ratio(
         )
 
     warnings: list[str] = []
+    if num_non_finite:
+        warnings.append(f"dropped {num_non_finite} non-finite returns")
 
     # Step 1: standard error of the Sharpe estimate, corrected for
     # non-normal returns. KURTOSIS CONVENTION: the formula wants
@@ -180,6 +191,12 @@ def deflated_sharpe_ratio(
 
     N_eff = None
     if trial_returns_matrix is not None:
+        ok_dates = _finite_rows(trial_returns_matrix)
+        if not ok_dates.all():
+            warnings.append(
+                f"dropped {int((~ok_dates).sum())} dates with non-finite returns before computing "
+                f"effective N ({int(ok_dates.sum())} of {len(ok_dates)} dates used)"
+            )
         N_eff = effective_num_trials(trial_returns_matrix)
         if N_eff > N_raw:
             warnings.append(f"effective N ({N_eff}) > raw N ({N_raw}); check inputs")

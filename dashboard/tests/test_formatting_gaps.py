@@ -32,7 +32,7 @@ def test_dsr_why_needs_the_gap():
 
 def test_dual_lines_default_mode_is_raw_and_missing_numbers_are_na():
     lines = f.dsr_dual_lines({"num_trials_effective": 3, "dsr_effective_n": 0.4})
-    assert lines[0] == {"text": "Raw N (n/a): DSR = n/a", "headline": True}
+    assert lines[0] == {"text": "Raw N (n/a): DSR = not computed", "headline": True}
     assert lines[1] == {"text": "Effective N (3): DSR = 0.400", "headline": False}
 
 

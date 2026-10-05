@@ -215,3 +215,19 @@ def test_v5_fixture_decay_equals_mean_oos_over_mean_is():
 def test_v5_fixture_decay_card_seven_folds_no_low_evidence():
     c = f.card_model("decay_ratio", V5_WF)
     assert c["sub_line"] == "7 folds" and not c["low_evidence"] and c["word"] == "WARN"
+
+
+@pytest.mark.parametrize("bad", [float("nan"), None])
+def test_dsr_line_says_not_computed_never_nan(bad):
+    """Parked item 7 follow-up: the ONLY dashboard change. A report whose DSR
+    could not be computed shows words, not 'nan'."""
+    rep = generate_health_report(
+        {"dsr": bad, "raw_sharpe": 0.0, "expected_max_sr": 0.2, "sharpe_std_error": bad,
+         "overfitting_gap": -0.2, "num_trials": 708, "num_trials_raw": 708, "num_trials_effective": 14,
+         "dsr_raw_n": bad, "dsr_effective_n": bad, "periods_per_year": 52, "warnings": []},
+        {"pbo": 0.1, "lambdas": [], "num_combinations": 70, "num_strategies": 16, "warnings": []},
+        {"folds": None, "decay_ratio": 0.9, "num_folds": 7, "warnings": []},
+    )
+    lines = f.dsr_dual_lines(rep["metrics"]["dsr"]["details"])
+    assert lines[0]["text"] == "Raw N (708): DSR = not computed"
+    assert all("nan" not in ln["text"].lower() for ln in lines)

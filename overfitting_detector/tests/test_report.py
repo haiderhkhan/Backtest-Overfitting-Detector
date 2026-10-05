@@ -135,3 +135,86 @@ def test_real_dsr_result_carries_periods_per_year_into_report():
     d = generate_health_report(dsr, _pbo(0.1), _wf(0.9))["metrics"]["dsr"]["details"]
     assert d["raw_sharpe_annualized"] == pytest.approx(dsr["raw_sharpe_annualized"])
     assert d["expected_max_sr_annualized"] == pytest.approx(dsr["expected_max_sr"] * 12 ** 0.5)
+
+
+# --- NaN / None checks: no crash, "unknown", stored as None (parked items 7, 8) ---
+
+import itertools  # noqa: E402
+import math  # noqa: E402
+
+from overfitting_detector.report import _LABEL, pbo_diagnosis  # noqa: E402
+
+NAN = float("nan")
+
+
+@pytest.mark.parametrize("bad", [NAN, None])
+def test_nan_or_none_dsr_does_not_crash_and_is_unknown(bad):
+    d = {**_dsr(0.99), "dsr": bad, "dsr_raw_n": bad}
+    rep = generate_health_report(d, _pbo(0.05), _wf(0.9))
+    m = rep["metrics"]["dsr"]
+    assert m["value"] is None and m["grade"] == "unknown"
+    assert m["verdict"] == "DSR not computed: the value is missing or NaN."
+    assert m["details"]["dsr_raw_n"] is None
+    assert rep["overall"]["grade"] != "green" and rep["overall"]["label"] != "PASS"
+    assert rep["overall"]["driven_by"] == "dsr"
+
+
+@pytest.mark.parametrize("bad", [NAN, None])
+def test_nan_or_none_pbo_does_not_crash_and_diagnosis_is_not_ok(bad):
+    rep = generate_health_report(_dsr(0.99), _pbo(bad), _wf(0.9))
+    m = rep["metrics"]["pbo"]
+    assert m["value"] is None and m["grade"] == "unknown"
+    assert m["diagnosis"] == "unknown"
+    assert m["verdict"] == "PBO not computed: the value is missing or NaN."
+    assert rep["overall"]["grade"] != "green" and rep["overall"]["label"] != "PASS"
+
+
+def test_pbo_diagnosis_nan_and_none_are_unknown_not_ok():
+    assert pbo_diagnosis(NAN) == "unknown" and pbo_diagnosis(None) == "unknown"
+    assert pbo_diagnosis(0.10) == "ok"  # real values unchanged
+
+
+def test_nan_decay_is_stored_as_none():
+    m = generate_health_report(_dsr(0.99), _pbo(0.05), _wf(NAN))["metrics"]["decay_ratio"]
+    assert m["value"] is None and m["grade"] == "unknown"
+
+
+def test_all_three_nan_round_trip_as_strict_json():
+    rep = generate_health_report({**_dsr(NAN), "sharpe_std_error": NAN}, _pbo(NAN), _wf(NAN))
+    text = json.dumps(rep, allow_nan=False)  # raises if any NaN slipped through
+    assert json.loads(text) == rep
+
+
+def test_all_zero_returns_give_unknown_dsr_through_the_real_library():
+    import numpy as np
+    from overfitting_detector import deflated_sharpe_ratio
+    zeros = pd.Series(0.0, index=pd.date_range("2016-01-08", periods=260, freq="W-FRI"))  # never trades
+    dsr = deflated_sharpe_ratio(zeros, num_trials=5, trial_sharpes=[0.05, 0.1, 0.02, 0.08, 0.12])
+    assert math.isnan(dsr["dsr"])  # the input that used to crash the report
+    rep = generate_health_report(dsr, _pbo(0.05), _wf(0.9))
+    m = rep["metrics"]["dsr"]
+    assert m["grade"] == "unknown" and m["value"] is None and m["details"]["sharpe_std_error"] is None
+    assert rep["overall"]["label"] == "CAUTION"
+    json.dumps(rep, allow_nan=False)
+    assert np.isfinite(m["details"]["raw_sharpe"])
+
+
+_VALUES = {
+    "dsr": {"green": 0.99, "yellow": 0.70, "red": 0.10, "unknown": None},
+    "pbo": {"green": 0.05, "yellow": 0.30, "red": 0.70, "unknown": None},
+    "decay_ratio": {"green": 0.90, "yellow": 0.50, "red": 0.10, "unknown": None},
+}
+_OLD_SEVERITY = {"green": 0, "yellow": 1, "red": 2, "unknown": 1}  # before the tweak
+
+
+@pytest.mark.parametrize("g", list(itertools.product(["green", "yellow", "red", "unknown"], repeat=3)))
+def test_unknown_severity_tweak_never_changes_the_overall_label(g):
+    rep = generate_health_report(_dsr(_VALUES["dsr"][g[0]]), _pbo(_VALUES["pbo"][g[1]]),
+                                 _wf(_VALUES["decay_ratio"][g[2]]))
+    assert [rep["metrics"][k]["grade"] for k in ("dsr", "pbo", "decay_ratio")] == list(g)
+    old_label = _LABEL[max(g, key=_OLD_SEVERITY.get)]
+    assert rep["overall"]["label"] == old_label  # the tweak never raises (or lowers) the label
+    if "unknown" in g:
+        assert rep["overall"]["label"] != "PASS"
+    if "red" not in g and "unknown" in g:
+        assert rep["overall"]["grade"] == "unknown"  # the missing check is the one named
