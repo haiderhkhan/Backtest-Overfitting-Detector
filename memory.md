@@ -47,6 +47,11 @@ don't remove old entries.
 | 2026-10-04 | Amber note when DSR num_trials_raw differs from the ledger count for the tag (708-vs-256 guard) |
 | 2026-10-04 | Non-finite returns (NaN, ±inf) are dropped AND counted in DSR warnings (returns and matrix dates); warn, never raise |
 | 2026-10-04 | NaN/None DSR, PBO, decay -> stored as None, grade "unknown" (verdict "not computed" for DSR/PBO; decay keeps its "undefined" verdict); unknown ranks between yellow and red, never PASS; pbo_diagnosis(NaN) = "unknown" |
+| 2026-10-06 | PBO uses the library default of 16 partitions; the hard-coded 8 in the scripts was a leftover from the synthetic demo, not a choice (v5 PBO: 0.40 at 8, 0.435 at 12, 0.493 at 16) |
+| 2026-10-06 | PBO verdict states the percent of splits where the in-sample winner ranked in the bottom half; no "1-in-N" odds |
+| 2026-10-06 | compute_pbo is vectorized with numpy and proven equal to the old per-column loop (random, tied, NaN-date and inf matrices; real v5 data at 8 and 12 partitions) |
+| 2026-10-06 | Zero-variance strategies are excluded from PBO with a warning; a zero-variance DSR candidate gives DSR "unknown"; non-finite trial Sharpes leave V with a warning. metrics.sharpe_per_period is unchanged (a NaN version made log_trial fail on NOT NULL, so it was reverted) |
+| 2026-10-06 | Fresh fixture dashboard/tests/fixtures/v5_report_16.json (256 trials, 16 partitions); the old v5_report.json stays the dashboard default and powers the 708-vs-256 test |
 
 ## Open questions
 
@@ -54,7 +59,7 @@ Things not yet decided — resolve before the phase that needs them.
 
 - Live report compute per tag vs saved JSON is undecided.
 - Survivorship bias in universe.yaml; psxdata has no point-in-time index membership.
-- Will the green/yellow/red thresholds need recalibrating once real trial data exists?
+- Thresholds: the v5 PBO grade moved from yellow (0.40 at 8 partitions) to red (0.49 at 16) by partition choice alone, so green/yellow/red recalibration is still open.
 - PBO silently drops misaligned dates (documented as a Known gap in
   DATA_CONTRACT.md). Plan: warn with the dropped count, raise if more
   than ~10% of rows are lost. Needs a test with a known answer.
@@ -62,6 +67,20 @@ Things not yet decided — resolve before the phase that needs them.
 ## Session log
 
 Newest entry on top.
+
+### 2026-10-06 — PBO at 16 partitions, zero-variance guard, fresh v5 fixture (Claude Code, session 13)
+Covers the 2026-10-05 fixes and the 2026-10-06 queue (branch queue/2026-10-06).
+PBO verdict now a percent of splits. The scripts' hard-coded 8 partitions
+removed (a demo leftover); compute_pbo vectorized, identical results (v5:
+0.05 s at 8, 0.58 s at 12, 7.6 s at 16, was 5.7 s / 73 s / impractical).
+Fresh v5_report_16.json on a DB copy, no sweep: 256 trials, DSR 0.011 (raw)
+/ 0.283 (eff N 14), PBO 0.4927 = 6,341 of 12,870 splits, red,
+no_differentiation, decay 0.63 over 7 folds, FAIL driven by DSR; every change
+vs the old fixture explained. Zero-variance guard in PBO and DSR (the v5 data
+has none); the metrics.py NaN change was tried and reverted because log_trial
+would fail on NOT NULL. Dashboard: honest effective-N DSR and decay "not
+computed" sentences. 294 tests after S4. DB untouched (SHA256 checked every stage).
+Next: recalibrate thresholds; decide live report compute.
 
 ### 2026-10-04 — Bad-data fix: no more silent NaN/inf (Claude Code, session 12)
 Parked items 6-8 closed. deflated_sharpe.py now drops AND counts non-finite

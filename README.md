@@ -92,7 +92,7 @@ They log, they grade, they never let a flattering number slide.
 | ⏳ **Walk-Forward** | The Time Traveler | Rolls forward through real history to catch performance decay | Judge a strategy by one lucky period |
 
 ### Reproducibility, by design
-Every trial is logged with its exact factors, params, and date range before a single stat is trusted. Same inputs, same `trial_id`, same answer — every time. No re-running a backtest five different ways until the log "agrees" with you.
+Every trial is logged with its exact factors, params, and date range before a single stat is trusted. Each logged run gets a new random `trial_id` (a UUID), so running the same inputs again adds a new row and never overwrites an old one. No re-running a backtest five different ways until the log "agrees" with you.
 
 ---
 

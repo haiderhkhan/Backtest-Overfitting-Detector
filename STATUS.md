@@ -25,7 +25,7 @@ on that date.
 | `data/returns.py` | Daily closes -> weekly log returns; warns on gaps/stale/late-listing/delisting/holidays | done |
 | `engine/momentum.py` | `run_ranked_portfolio()` (shared by every factor) + momentum/reversal signal; long-short or long-only (benchmark-relative); flat `cost_bps` on turnover | done |
 | `engine/value.py` | "Value" via a PRICE PROXY (long-horizon reversal) because psxdata has no fundamentals history; every trial carries `value_proxy` in params | done |
-| `engine/sweep.py` | `GRIDS` keeps every grid (v1 90, v2 320, v3 160, v4_value 96, v5_combo 256 = v3+v4 in one tag); `factor` key dispatches to the engine; EVERY config logged; `sweep_tag(..., version=)` | done |
+| `engine/sweep.py` | `GRIDS` keeps every grid (v1 90, v2 320, v3 160, v4_value 96, v5_combo 256 = v3+v4 in one tag); `factor` key dispatches to the engine; EVERY config logged; `sweep_tag(..., version=)` with `run_stamp()` gives every run its own tag ending in a UTC time to the second (e.g. `..._2026-10-03T081402Z`; older tags end in a date only), and `run_sweep` refuses a tag that already has trials | done |
 | `examples/compare_runs.py` | One health report per tag: Sharpe, effective_n, dsr_raw_n, dsr_effective_n, PBO, decay, n_folds; sorted by decay | done |
 | `examples/real_psx_run.py` | Real PSX data -> sweep -> DSR + PBO + walk-forward -> report JSON; `--grid <key>` picks any grid in `GRIDS` | done |
 | `docs/LIMITATIONS.md` | Why every real-data number is an upper bound | done |

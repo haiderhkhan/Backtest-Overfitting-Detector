@@ -1,7 +1,7 @@
 # Dashboard Spec — "Backtest Health" Panel
 
 > **Status:** Steps 0-7 done (revision 2 spec, 2026-10-03; built 2026-10-04). Real app: `dashboard/health_app.py`.
-> **Rule:** No code or files get created from this spec until the owner says "go".
+> **Rule:** Built through Step 7. New work needs a fresh go.
 > **Revision note:** Rewritten against the REAL `generate_health_report()` output
 > from the v5 combo run, not guesses. Changes vs revision 1 are marked **[rev2]**.
 
@@ -117,7 +117,7 @@ The card named in `overall.driven_by` gets a thicker outline.
   - "Effective N ({num_trials_effective} independent bets): DSR = {dsr_effective_n}"
   - Note which one is the headline (`num_trials_mode`, default `"raw"`). The panel never swaps them silently.
   - In the v5 run these were 0.003 vs 0.295, both red.
-- **[rev2]** If `num_trials_effective` or `dsr_effective_n` is `null`, show "Effective N not computed. All {N} trials treated as independent (the strict choice)." This is now an edge case, not the default.
+- **[rev2]** If `num_trials_effective` is `null`, show "Effective N not computed. All {N} trials treated as independent (the strict choice)." If effective N exists but `dsr_effective_n` is `null`, show "Effective-N DSR could not be computed ({N_eff} independent bets found)." (2026-10-06). Both are edge cases, not the default.
 - **[rev2]** Every Sharpe is labelled "weekly" or "annualized" (see §8, item 1).
 - Answers **"why is this red/yellow?"** in one sentence.
 
