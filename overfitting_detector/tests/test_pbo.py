@@ -163,3 +163,147 @@ def test_align_rejects_empty_strategy_and_no_common_window():
     M.iloc[10:, 0] = np.nan  # s0 ends at row 9, s2 starts at row 12
     with pytest.raises(ValueError, match="no common window"):
         align_to_common_start(M)
+
+
+# --- Equivalence: the numpy compute_pbo must match the old per-column loop ---
+# The old implementation (git HEAD before the numpy rewrite), kept HERE ONLY as
+# a reference. Delete it once the new version has earned trust.
+
+from itertools import combinations  # noqa: E402
+
+from overfitting_detector.metrics import sharpe_annualized  # noqa: E402
+from overfitting_detector.pbo import MIN_ROWS_PER_CHUNK, MIN_STRATEGIES  # noqa: E402
+
+
+def _reference_compute_pbo(
+    strategy_returns_matrix: pd.DataFrame,
+    num_partitions: int = 16,
+    max_drop_fraction: float = 0.10,
+    alignment: dict | None = None,
+) -> dict:
+    """CSCV probability of backtest overfitting.
+
+    strategy_returns_matrix: T periods (rows) x N strategies (columns).
+                             Usually one tagged group from the trial log.
+    num_partitions:          S, must be even. 16 -> C(16, 8) = 12870 splits.
+    max_drop_fraction:       dates where any strategy is NaN are dropped.
+                             Any drop warns; a drop fraction strictly above
+                             this raises ValueError.
+    alignment:               info dict from align_to_common_start(); if given,
+                             it is noted first in warnings.
+
+    Returns pbo, the per-split logits (lambdas) and relative ranks (omegas)
+    for plotting, num_combinations, and warnings.
+    """
+    if num_partitions < 2 or num_partitions % 2:
+        raise ValueError("num_partitions must be an even integer >= 2")
+    rows_before = len(strategy_returns_matrix)
+    M = strategy_returns_matrix.dropna(how="any")
+    T, N = M.shape
+    dropped = rows_before - T
+    drop_fraction = dropped / rows_before if rows_before else 0.0
+    if drop_fraction > max_drop_fraction:
+        raise ValueError(
+            f"{dropped} of {rows_before} dates ({drop_fraction:.1%}) have a missing "
+            f"return in some strategy, above max_drop_fraction={max_drop_fraction:.1%}; "
+            "a trial likely has a shorter history than the rest"
+        )
+    if N < 2:
+        raise ValueError("need at least 2 strategies to compare")
+    if T < num_partitions:
+        raise ValueError(f"only {T} rows for {num_partitions} partitions")
+
+    warnings: list[str] = []
+    if alignment:
+        warnings.append(
+            f"aligned to common window {alignment['common_start']} to "
+            f"{alignment['common_end']}: cut {alignment['weeks_cut']} of "
+            f"{alignment['weeks_before']} weeks (look-back warm-up / early end); "
+            f"PBO uses {T} weeks"
+        )
+    if dropped:
+        warnings.append(
+            f"dropped {dropped} of {rows_before} dates ({drop_fraction:.1%}) "
+            "where some strategy had no return; PBO ran on the rest"
+        )
+    if N < MIN_STRATEGIES:
+        warnings.append(f"only {N} strategies (< {MIN_STRATEGIES}); PBO is coarse")
+    rows_per_chunk = T // num_partitions
+    if rows_per_chunk < MIN_ROWS_PER_CHUNK:
+        warnings.append(
+            f"{rows_per_chunk} rows per chunk (< {MIN_ROWS_PER_CHUNK}); "
+            "per-chunk Sharpes are noisy"
+        )
+
+    # Equal-length contiguous chunks; drop the leftover tail rows.
+    usable = rows_per_chunk * num_partitions
+    chunks = np.array_split(M.iloc[:usable].to_numpy(), num_partitions)
+    half = num_partitions // 2
+    all_idx = set(range(num_partitions))
+
+    lambdas: list[float] = []
+    omegas: list[float] = []
+    for is_idx in combinations(range(num_partitions), half):
+        oos_idx = sorted(all_idx - set(is_idx))
+        is_mat = np.vstack([chunks[i] for i in is_idx])
+        oos_mat = np.vstack([chunks[i] for i in oos_idx])
+
+        is_perf = np.array([sharpe_annualized(is_mat[:, j]) for j in range(N)])
+        oos_perf = np.array([sharpe_annualized(oos_mat[:, j]) for j in range(N)])
+
+        best = int(np.argmax(is_perf))
+        # rank 1 = worst OOS, N = best OOS
+        rank = int((oos_perf < oos_perf[best]).sum() + 1)
+        omega = rank / (N + 1)
+        lam = math.log(omega / (1 - omega))
+        omegas.append(omega)
+        lambdas.append(lam)
+
+    num_combos = len(lambdas)
+    pbo = sum(1 for lam in lambdas if lam < 0) / num_combos
+    return {
+        "pbo": float(pbo),
+        "lambdas": lambdas,
+        "omegas": omegas,
+        "num_combinations": num_combos,
+        "num_strategies": N,
+        "num_partitions": num_partitions,
+        "warnings": warnings,
+    }
+
+
+def _assert_same(m, **kw):
+    new, ref = compute_pbo(m, **kw), _reference_compute_pbo(m, **kw)
+    assert new["num_combinations"] == ref["num_combinations"]
+    assert new["lambdas"] == ref["lambdas"] and new["omegas"] == ref["omegas"]  # same values, same order
+    assert np.allclose(new["lambdas"], ref["lambdas"], rtol=0, atol=1e-12)
+    assert new == ref  # pbo, num_strategies, num_partitions, warnings: everything
+    return new
+
+
+@pytest.mark.parametrize("rows,strats,parts,seed", [
+    (60, 5, 4, 1), (200, 12, 8, 2), (130, 7, 6, 3),  # 130 rows: leftover tail rows dropped
+    (100, 3, 10, 4),                                  # < 5 strategies and < 15 rows per chunk: warnings
+    (320, 20, 12, 5), (330, 9, 16, 6),
+])
+def test_numpy_pbo_equals_reference_on_random_matrices(rows, strats, parts, seed):
+    _assert_same(_matrix(rows, strats, seed, signal_col=0, signal=0.002), num_partitions=parts)
+
+
+def test_numpy_pbo_equals_reference_with_tied_and_constant_columns():
+    m = _matrix(240, 8, 7)
+    m["s3"] = m["s0"]          # exact duplicate -> tied Sharpes in every split
+    m["s5"] = m["s1"]
+    m["s6"] = 0.0              # constant zero: Sharpe 0.0
+    m["s7"] = 0.001            # constant non-zero: rounding-noise Sharpe in the old code, reproduced
+    _assert_same(m, num_partitions=8)
+
+
+def test_numpy_pbo_equals_reference_with_dropped_dates_inf_and_alignment_note():
+    m = _matrix(300, 6, 8)
+    m.iloc[[10, 50, 90], 2] = np.nan   # 1% of dates dropped -> warning
+    m.iloc[120, 4] = np.inf            # kept by dropna, same handling both ways
+    info = {"common_start": "2016-01-08", "common_end": "2021-09-24", "weeks_cut": 0, "weeks_before": 300}
+    out = _assert_same(m, num_partitions=8, alignment=info)
+    assert out["warnings"][0].startswith("aligned to common window")
+    assert any(w.startswith("dropped 3 of 300 dates") for w in out["warnings"])

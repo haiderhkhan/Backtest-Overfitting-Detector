@@ -20,10 +20,36 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
-from .metrics import sharpe_annualized
+from .metrics import PERIODS_PER_YEAR
 
 MIN_STRATEGIES = 5
 MIN_ROWS_PER_CHUNK = 15
+_MAX_BATCH_FLOATS = 4_000_000  # ~32 MB per batch array in compute_pbo
+
+
+def _stack(chunks: np.ndarray, combos: np.ndarray) -> np.ndarray:
+    """B x N x rows: for each split, every strategy's returns from the chosen
+    chunks, in time order (same rows, same order as np.vstack of those chunks)."""
+    picked = chunks[combos]  # B x k x N x rows_per_chunk
+    b, k, n, r = picked.shape
+    return picked.transpose(0, 2, 1, 3).reshape(b, n, k * r)
+
+
+def _sharpes(rows: np.ndarray) -> np.ndarray:
+    """Annualized Sharpe of every series along the last axis.
+
+    Same arithmetic as metrics.sharpe_annualized (pandas' two-pass mean and
+    std, ddof=1, 0.0 when the spread is 0 or NaN), so results match the old
+    one-column-at-a-time loop exactly, ties included.
+    """
+    n = rows.shape[-1]
+    if n < 2:
+        return np.zeros(rows.shape[:-1])
+    mean = rows.sum(axis=-1) / n
+    sd = np.sqrt(((mean[..., None] - rows) ** 2).sum(axis=-1) / (n - 1))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        per_period = np.where((sd == 0) | np.isnan(sd), 0.0, mean / sd)
+    return per_period * np.sqrt(PERIODS_PER_YEAR)
 
 
 def align_to_common_start(matrix: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
@@ -115,28 +141,29 @@ def compute_pbo(
         )
 
     # Equal-length contiguous chunks; drop the leftover tail rows.
+    # Shape S x N x rows, so each strategy's returns sit on the last axis.
     usable = rows_per_chunk * num_partitions
-    chunks = np.array_split(M.iloc[:usable].to_numpy(), num_partitions)
+    chunks = M.iloc[:usable].to_numpy(dtype=float).reshape(num_partitions, rows_per_chunk, N).transpose(0, 2, 1)
     half = num_partitions // 2
     all_idx = set(range(num_partitions))
+    is_combos = np.array(list(combinations(range(num_partitions), half)), dtype=int)
+    oos_combos = np.array([sorted(all_idx - set(c)) for c in is_combos.tolist()], dtype=int)
+    # Many splits at once, but cap each batch at ~32 MB per array.
+    batch = max(1, _MAX_BATCH_FLOATS // (N * half * rows_per_chunk))
 
     lambdas: list[float] = []
     omegas: list[float] = []
-    for is_idx in combinations(range(num_partitions), half):
-        oos_idx = sorted(all_idx - set(is_idx))
-        is_mat = np.vstack([chunks[i] for i in is_idx])
-        oos_mat = np.vstack([chunks[i] for i in oos_idx])
+    for start in range(0, len(is_combos), batch):
+        is_perf = _sharpes(_stack(chunks, is_combos[start:start + batch]))
+        oos_perf = _sharpes(_stack(chunks, oos_combos[start:start + batch]))
 
-        is_perf = np.array([sharpe_annualized(is_mat[:, j]) for j in range(N)])
-        oos_perf = np.array([sharpe_annualized(oos_mat[:, j]) for j in range(N)])
-
-        best = int(np.argmax(is_perf))
+        best = is_perf.argmax(axis=1)  # first max wins ties, like np.argmax before
         # rank 1 = worst OOS, N = best OOS
-        rank = int((oos_perf < oos_perf[best]).sum() + 1)
-        omega = rank / (N + 1)
-        lam = math.log(omega / (1 - omega))
-        omegas.append(omega)
-        lambdas.append(lam)
+        ranks = (oos_perf < oos_perf[np.arange(len(best)), best][:, None]).sum(axis=1) + 1
+        for rank in ranks.tolist():
+            omega = rank / (N + 1)
+            omegas.append(omega)
+            lambdas.append(math.log(omega / (1 - omega)))
 
     num_combos = len(lambdas)
     pbo = sum(1 for lam in lambdas if lam < 0) / num_combos
