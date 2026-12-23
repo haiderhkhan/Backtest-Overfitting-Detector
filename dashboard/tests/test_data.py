@@ -10,7 +10,8 @@ import pandas as pd
 import pytest
 
 from dashboard import data
-from dashboard.formatting import count_mismatch_note
+from dashboard.formatting import count_mismatch_note, hidden_tags_line
+from engine.sweep import GRIDS, build_grid, sweep_tag
 from overfitting_detector.trial_log import _SCHEMA  # the real table layout
 
 PROXY = '{"factor": "value", "lookback_weeks": 104, "value_proxy": "long_horizon_reversal"}'
@@ -88,6 +89,64 @@ def test_missing_db_raises_and_is_not_created(tmp_path):
     with pytest.raises(FileNotFoundError):
         data.trial_counts(missing)
     assert not missing.exists()
+
+
+# --- live picker: which tags are complete ---
+
+NO_VERSION_TAG = "psx_momentum_kse100_liquid_starter_2026-09-18"
+
+
+@pytest.mark.parametrize("version", GRIDS)
+def test_grid_version_comes_from_the_tag_the_sweep_writes(version):
+    assert data.grid_version(sweep_tag("some_universe", "2026-10-03T081402Z", version), []) == version
+
+
+def test_tag_without_a_version_is_v1_only_if_every_config_is():
+    v1 = build_grid(GRIDS["v1"])
+    assert data.grid_version(NO_VERSION_TAG, v1) == "v1"
+    assert data.grid_version(NO_VERSION_TAG, v1[:5]) == "v1"  # half-done, still clearly v1
+    assert data.grid_version(NO_VERSION_TAG, v1 + [{"i": 1}]) is None
+    # v3 configs hold every v1 key plus more, so they must not pass as v1
+    assert data.grid_version(NO_VERSION_TAG, build_grid(GRIDS["v3"])) is None
+    assert data.grid_version("my_test", []) is None
+
+
+def test_coverage_counts_configs_not_rows():
+    tag = sweep_tag("u", "2026-10-03", "v4_value")
+    logged = [{**c, "value_proxy": "long_horizon_reversal"} for c in build_grid(GRIDS["v4_value"])]
+    full = {"found": 96, "expected": 96}
+    assert data.grid_coverage(tag, logged) == full  # value_proxy is not a grid key, so it is ignored
+    assert data.grid_coverage(tag, logged * 2 + [{"factor": "stray"}]) == full  # extras never hide a tag
+    one_missing_one_twice = logged[:-1] + logged[:1]  # 96 rows, but one config never ran
+    assert data.grid_coverage(tag, one_missing_one_twice) == {"found": 95, "expected": 96}
+    assert data.grid_coverage("my_test", [{"i": 1}]) == {"found": 0, "expected": None}
+
+
+def test_live_tags_newest_first_untagged_left_out_and_unreadable_params_not_counted(tmp_path):
+    v1 = [json.dumps(c) for c in build_grid(GRIDS["v1"])]
+    done, partial = sweep_tag("u", "a", "v1"), sweep_tag("u", "b", "v1")
+    db = _db(tmp_path, [(done, p, 1.0) for p in v1] + [(partial, p, 1.0) for p in v1[1:]]
+             + [(partial, "{broken", 1.0), ("mine", PLAIN, 1.0), (None, PLAIN, 1.0)])
+    with closing(sqlite3.connect(db)) as c:
+        c.execute("UPDATE trials SET created_at = '2026-11-01T00:00:00' WHERE tag = ?", (partial,))
+        c.execute("UPDATE trials SET created_at = '2026-01-01T00:00:00' WHERE tag = 'mine'")
+        c.commit()
+    before = _sha(db)
+    tags = data.live_tags(db)
+    assert _sha(db) == before
+    assert list(tags) == [partial, done, "mine"]
+    assert tags[partial] == {"trials": 90, "newest": "2026-11-01T00:00:00", "found": 89, "expected": 90}
+    assert [data.is_complete(i) for i in tags.values()] == [False, True, False]
+    assert hidden_tags_line({t: i for t, i in tags.items() if not data.is_complete(i)}) == (
+        f"2 tags hidden: {partial} (89 of 90 configs logged); mine (expected count unknown)"
+    )
+    assert hidden_tags_line({}) is None
+
+
+def test_live_tags_of_an_empty_db(tmp_path):
+    empty = tmp_path / "empty.db"
+    empty.touch()
+    assert data.live_tags(empty) == {}
 
 
 @pytest.mark.skipif(not data.DEFAULT_DB.is_file(), reason="real data/psx_trials.db not on this machine")

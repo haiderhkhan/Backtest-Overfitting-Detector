@@ -300,6 +300,19 @@ CARD_EXPLAINERS = {
 }
 
 
+def hidden_tags_line(hidden: dict) -> str | None:
+    """One line naming every tag the live picker leaves out, and why, so a
+    half-finished sweep never vanishes without a word."""
+    if not hidden:
+        return None
+    why = [
+        f"{tag} (expected count unknown)" if info["expected"] is None
+        else f"{tag} ({info['found']} of {info['expected']} configs logged)"
+        for tag, info in hidden.items()
+    ]
+    return f"{len(why)} tag{'' if len(why) == 1 else 's'} hidden: {'; '.join(why)}"
+
+
 def tag_mismatch_banner(report_tag, picked_tag) -> str | None:
     """Amber banner text when the ledger shows a different tag than the report's."""
     if picked_tag is None or picked_tag == report_tag:

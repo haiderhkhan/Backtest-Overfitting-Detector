@@ -2,9 +2,11 @@
 
     streamlit run dashboard/health_app.py
 
-The report comes from a saved JSON file (default: the v5 fixture); live
-report computation is a separate decision. The trial ledger is read live
-from the DB through dashboard.data, which opens SQLite read-only.
+Two sources, picked in the sidebar:
+  Live        the report is built from the trial log for the picked tag
+  Saved file  the report is read from a JSON file (default: the v5 fixture)
+"Live" means live from the trial log: no prices are fetched. Either way the
+DB is only ever opened read-only.
 The old synthetic demo lives in dashboard/app.py; this file must never
 import mock_engine.
 """
@@ -14,6 +16,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
@@ -25,6 +28,7 @@ from dashboard import data  # noqa: E402
 from dashboard.formatting import (  # noqa: E402
     FOOTER,
     band_from_range,
+    hidden_tags_line,
     metric_title,
     slider_range,
     tag_mismatch_banner,
@@ -37,21 +41,20 @@ from dashboard.health_panel import (  # noqa: E402
     render_pbo_tab,
     render_walk_forward_tab,
 )
+from overfitting_detector import report_for_tag  # noqa: E402
 
 DEFAULT_REPORT = ROOT / "dashboard" / "tests" / "fixtures" / "v5_report_16.json"
+LIVE, SAVED = "Live (from the trial log)", "Saved file"
 
 st.set_page_config(page_title="Backtest Health", layout="wide")
 st.title("Backtest Health")
 
-path = Path(st.sidebar.text_input("Report JSON file", str(DEFAULT_REPORT)))
-try:
-    report = json.loads(path.read_text(encoding="utf-8"))
-except FileNotFoundError:
-    st.info(f"No report file at {path}. Save a report from examples/real_psx_run.py there.")
-    st.stop()
-except json.JSONDecodeError as e:
-    st.error(f"{path.name} is not valid JSON: {e}")
-    st.stop()
+
+@st.cache_data(show_spinner="Building the report from the trial log. This takes about 30 seconds.")
+def _live_report(db_path: str, tag: str, n_trials: int, newest: str):
+    """(report, time it was computed). n_trials and newest (created_at) are only
+    cache keys: a new trial under the tag means a fresh report."""
+    return report_for_tag(tag, db_path, read_only=True), datetime.now().strftime("%H:%M")
 
 
 @st.cache_data(show_spinner=False)
@@ -60,29 +63,65 @@ def _ledger(db_path: str, tag: str, n_trials: int):
     return data.load_ledger(db_path, tag)
 
 
+# --- sidebar: source, database, tag picker, refresh ---
+live = st.sidebar.radio("Report source", [LIVE, SAVED], key="report_source") == LIVE
+if not live:
+    path = Path(st.sidebar.text_input("Report JSON file", str(DEFAULT_REPORT)))
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        st.info(f"No report file at {path}. Save a report from examples/real_psx_run.py there.")
+        st.stop()
+    except json.JSONDecodeError as e:
+        st.error(f"{path.name} is not valid JSON: {e}")
+        st.stop()
+
 db = st.sidebar.text_input("Trial database (opened read-only)", str(data.DEFAULT_DB))
 try:
     counts = data.trial_counts(db)
+    tags = data.live_tags(db) if live else {}
 except (FileNotFoundError, sqlite3.Error) as e:
-    counts = None
+    counts, tags = None, {}
     st.sidebar.error(f"Cannot read the trial database: {e}")
+
+picked = None
+if live:
+    complete = {t: info for t, info in tags.items() if data.is_complete(info)}
+    if complete:
+        picked = st.sidebar.selectbox(
+            "Tag (drives the whole report)", list(complete),
+            key="live_tag",  # keeps the choice when a new trial or sweep changes the list
+            format_func=lambda t: f"{t} ({complete[t]['trials']} trials)",
+        )
+    hidden = hidden_tags_line({t: info for t, info in tags.items() if t not in complete})
+    if hidden:
+        st.sidebar.caption(hidden)
+elif counts:
+    picked = st.sidebar.selectbox(
+        "Ledger tag (changes the ledger only)", list(counts),
+        index=list(counts).index(report.get("tag")) if report.get("tag") in counts else 0,  # the report's own tag
+        format_func=lambda t: f"{t or '(no tag)'} ({counts[t]} trials)",
+    )
+if st.sidebar.button("Refresh"):  # must stay above the _live_report() call it clears
+    _live_report.clear()
+    _ledger.clear()
+
+if live:
+    if picked is None:
+        st.info("No complete tag to report on. The sidebar says why; Saved file mode still works.")
+        st.stop()
+    try:
+        report, computed_at = _live_report(db, picked, tags[picked]["trials"], tags[picked]["newest"])
+    except (ValueError, OSError, sqlite3.Error) as e:  # pandas' DatabaseError is an OSError
+        st.error(f"Could not build the live report: {e}")
+        st.stop()
+    st.caption(f"Report computed at {computed_at}")
 
 tag = report.get("tag")
 # DB readable but tag absent -> 0, which correctly trips the mismatch note
 ledger_count = counts.get(tag, 0) if counts is not None and tag else None
 
-# --- sidebar: ledger tag picker, refresh, threshold sliders ---
-picked = None
-if counts:
-    tags = list(counts)
-    picked = st.sidebar.selectbox(
-        "Ledger tag (changes the ledger only)", tags,
-        index=tags.index(tag) if tag in counts else 0,  # default: the report's own tag
-        format_func=lambda t: f"{t or '(no tag)'} ({counts[t]} trials)",
-    )
-if st.sidebar.button("Refresh ledger"):
-    _ledger.clear()  # cached DB reads only; the report file is re-read every run anyway
-
+# --- sidebar: threshold sliders ---
 st.sidebar.subheader("Cutoffs (labels only)")
 st.sidebar.caption("Moving these never changes the report's grades. Cards show what your cutoffs would say.")
 user_thresholds = {
@@ -91,7 +130,7 @@ user_thresholds = {
     for name, band in report["thresholds"].items()
 }
 
-banner = tag_mismatch_banner(tag, picked)
+banner = None if live else tag_mismatch_banner(tag, picked)
 if banner:
     st.warning(banner, icon="⚠️")
 

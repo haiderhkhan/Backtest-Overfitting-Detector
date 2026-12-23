@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from engine.sweep import GRIDS, build_grid
 from overfitting_detector.trial_log import _has_trials, connect_ro
 
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "data" / "psx_trials.db"
@@ -43,6 +44,51 @@ def parse_params(text) -> tuple[dict | None, str | None]:
     if not isinstance(p, dict):
         return None, "params JSON is not an object"
     return p, None
+
+
+def grid_version(tag: str, logged: list[dict]) -> str | None:
+    """Which engine.sweep.GRIDS entry a tag was run on, or None if unknown.
+
+    sweep_tag() writes the version into the tag. The one old tag without a
+    version was grid v1, so such a tag counts as v1 only if every config
+    logged under it is exactly a v1 config.
+    """
+    named = [v for v in GRIDS if tag.startswith(f"psx_momentum_{v}_")]
+    if named:
+        return max(named, key=len)  # the longest match, in case one version name starts another
+    v1 = build_grid(GRIDS["v1"])
+    return "v1" if logged and all(p in v1 for p in logged) else None
+
+
+def grid_coverage(tag: str, logged: list[dict]) -> dict:
+    """{"found", "expected"}: how many configs of the tag's grid were logged at
+    least once, comparing only the grid's own keys. Repeated or extra trials
+    change nothing. expected is None if the grid is unknown."""
+    version = grid_version(tag, logged)
+    configs = build_grid(GRIDS[version]) if version else []
+    found = sum(any(all(p.get(k) == v for k, v in c.items()) for p in logged) for c in configs)
+    return {"found": found, "expected": len(configs) or None}
+
+
+def is_complete(info: dict) -> bool:
+    return info["expected"] is not None and info["found"] == info["expected"]
+
+
+def live_tags(db_path: str | Path) -> dict[str, dict]:
+    """{tag: {"trials", "newest", "found", "expected"}}, newest tag first.
+    Untagged trials are left out; {} for an empty DB."""
+    with connect_ro(db_path) as conn:
+        if not _has_trials(conn):
+            return {}
+        rows = conn.execute("SELECT tag, created_at, params FROM trials "
+                            "WHERE tag IS NOT NULL ORDER BY created_at DESC").fetchall()
+    by_tag: dict[str, list] = {}
+    for tag, created_at, params in rows:
+        by_tag.setdefault(tag, []).append((created_at, parse_params(params)[0] or {}))
+    return {
+        tag: {"trials": len(trials), "newest": trials[0][0], **grid_coverage(tag, [p for _, p in trials])}
+        for tag, trials in by_tag.items()
+    }
 
 
 def proxy_badge(params: dict | None) -> str:
