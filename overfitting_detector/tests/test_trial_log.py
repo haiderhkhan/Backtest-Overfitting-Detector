@@ -104,4 +104,60 @@ def test_dsr_inputs_are_per_period_and_match_stored_unit(db):
 def test_db_file_is_released_after_use(db):
     trial_log.log_trial({"factors": [], "params": {}}, _weekly(), db_path=db)
     trial_log.get_all_trials(db_path=db)
+    trial_log.get_all_trials(db_path=db, read_only=True)
     db.unlink()  # raises PermissionError on Windows if a handle is still open
+
+
+# --- read_only=True: the path the dashboard uses -----------------------------
+
+READS = {
+    "all_trials": lambda db, ids, **kw: trial_log.get_all_trials(db_path=db, **kw),
+    "tagged_trials": lambda db, ids, **kw: trial_log.get_all_trials("g", db, **kw),
+    "dsr_inputs": lambda db, ids, **kw: trial_log.get_dsr_inputs("g", db, **kw),
+    "trial_returns": lambda db, ids, **kw: trial_log.get_trial_returns(ids[0], db, **kw),
+    "returns_matrix": lambda db, ids, **kw: trial_log.get_returns_matrix(ids, db, **kw),
+}
+
+
+@pytest.mark.parametrize("read", READS.values(), ids=READS.keys())
+def test_read_only_matches_normal_read_and_leaves_file_unchanged(db, read):
+    ids = [
+        trial_log.log_trial(
+            {"factors": ["m"], "params": {"i": i}, "tag": "g" if i < 2 else None},
+            _weekly(n=104 - i, seed=i),  # uneven lengths, so the matrix has gaps
+            db_path=db,
+        )
+        for i in range(3)
+    ]
+    before = db.read_bytes()
+    read_only = read(db, ids, read_only=True)
+    assert db.read_bytes() == before
+    normal = read(db, ids)
+    if isinstance(normal, pd.DataFrame):
+        pd.testing.assert_frame_equal(read_only, normal)
+    elif isinstance(normal, pd.Series):
+        pd.testing.assert_series_equal(read_only, normal)
+    else:
+        assert read_only == normal
+
+
+@pytest.mark.parametrize("read", READS.values(), ids=READS.keys())
+def test_read_only_missing_file_raises_and_is_not_created(db, read):
+    with pytest.raises(FileNotFoundError):
+        read(db, ["any-id"], read_only=True)
+    assert not db.exists()
+
+
+def test_read_only_db_without_tables_counts_as_empty_and_gets_no_tables(db):
+    db.touch()  # a zero-byte file is a valid, empty SQLite DB
+    assert trial_log.get_all_trials(db_path=db, read_only=True).empty
+    with pytest.raises(ValueError, match="no trials logged"):
+        trial_log.get_dsr_inputs("g", db, read_only=True)
+    with pytest.raises(KeyError, match="no returns logged"):
+        trial_log.get_trial_returns("nope", db, read_only=True)
+    assert db.read_bytes() == b""  # the normal path would have run CREATE TABLE
+
+
+def test_default_read_still_creates_a_missing_db(db):
+    assert trial_log.get_all_trials(db_path=db).empty
+    assert db.is_file()

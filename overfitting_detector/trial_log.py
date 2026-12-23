@@ -66,12 +66,31 @@ CREATE INDEX IF NOT EXISTS idx_trials_tag ON trials(tag);
 """
 
 
-def _connect(db_path: str | Path):
+def connect_ro(db_path: str | Path):
+    """Open the DB read-only. Missing file -> FileNotFoundError (mode=ro
+    never creates one). Use as `with connect_ro(p) as conn:`."""
+    p = Path(db_path).resolve()
+    if not p.is_file():
+        raise FileNotFoundError(f"no trial database at {p}")
+    return closing(sqlite3.connect(f"{p.as_uri()}?mode=ro", uri=True))
+
+
+def _has_trials(conn: sqlite3.Connection) -> bool:
+    """False for a DB file with no tables yet; only a read-only open can see one."""
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='trials'").fetchone() is not None
+
+
+def _connect(db_path: str | Path, read_only: bool = False):
     """Open (and create if needed) the DB. Use as `with _connect(p) as conn:`.
+
+    read_only=True goes through connect_ro() instead: no schema script, no
+    new file, and any write raises.
 
     sqlite3's own context manager only commits; it does NOT close the file,
     which leaves the .db locked on Windows. `closing` guarantees the close.
     """
+    if read_only:
+        return connect_ro(db_path)
     conn = sqlite3.connect(str(db_path))
     conn.executescript(_SCHEMA)
     return closing(conn)
@@ -139,11 +158,21 @@ def log_trial(
 
 
 def get_all_trials(
-    tag: str | None = None, db_path: str | Path = DEFAULT_DB_PATH
+    tag: str | None = None,
+    db_path: str | Path = DEFAULT_DB_PATH,
+    *,
+    read_only: bool = False,
 ) -> pd.DataFrame:
-    """All logged trials (optionally only those with a given tag)."""
-    with _connect(db_path) as conn:
-        if tag is None:
+    """All logged trials (optionally only those with a given tag).
+
+    read_only=True (here and on the getters below) never creates or changes
+    the file: a missing one raises FileNotFoundError, and a DB with no tables
+    gives an empty frame with no columns.
+    """
+    with _connect(db_path, read_only) as conn:
+        if not _has_trials(conn):
+            df = pd.DataFrame()
+        elif tag is None:
             df = pd.read_sql("SELECT * FROM trials ORDER BY created_at", conn)
         else:
             df = pd.read_sql(
@@ -158,7 +187,10 @@ def get_all_trials(
 
 
 def get_dsr_inputs(
-    tag: str | None = None, db_path: str | Path = DEFAULT_DB_PATH
+    tag: str | None = None,
+    db_path: str | Path = DEFAULT_DB_PATH,
+    *,
+    read_only: bool = False,
 ) -> dict:
     """The two multiple-testing inputs DSR needs, already in the right unit.
 
@@ -166,7 +198,7 @@ def get_dsr_inputs(
     Use this instead of pulling `sharpe_ratio` off get_all_trials() and
     dividing by hand — the conversion happens in exactly one place.
     """
-    df = get_all_trials(tag, db_path)
+    df = get_all_trials(tag, db_path, read_only=read_only)
     if df.empty:
         raise ValueError(f"no trials logged for tag={tag!r}")
     bad = df.loc[df["sharpe_basis"] != "annualized", "trial_id"].tolist()
@@ -180,16 +212,19 @@ def get_dsr_inputs(
 
 
 def get_trial_returns(
-    trial_id: str, db_path: str | Path = DEFAULT_DB_PATH
+    trial_id: str, db_path: str | Path = DEFAULT_DB_PATH, *, read_only: bool = False
 ) -> pd.Series:
     """Weekly log returns for one trial, indexed by week-ending date."""
-    with _connect(db_path) as conn:
-        df = pd.read_sql(
-            "SELECT period_end_date, return_value FROM trial_returns "
-            "WHERE trial_id = ? ORDER BY period_end_date",
-            conn,
-            params=(trial_id,),
-        )
+    with _connect(db_path, read_only) as conn:
+        if not _has_trials(conn):
+            df = pd.DataFrame()
+        else:
+            df = pd.read_sql(
+                "SELECT period_end_date, return_value FROM trial_returns "
+                "WHERE trial_id = ? ORDER BY period_end_date",
+                conn,
+                params=(trial_id,),
+            )
     if df.empty:
         raise KeyError(f"no returns logged for trial_id={trial_id!r}")
     s = pd.Series(
@@ -201,7 +236,7 @@ def get_trial_returns(
 
 
 def get_returns_matrix(
-    trial_ids: list[str], db_path: str | Path = DEFAULT_DB_PATH
+    trial_ids: list[str], db_path: str | Path = DEFAULT_DB_PATH, *, read_only: bool = False
 ) -> pd.DataFrame:
     """Wide matrix (dates x trials) — the input shape compute_pbo() wants.
 
@@ -209,5 +244,5 @@ def get_returns_matrix(
     """
     if not trial_ids:
         raise ValueError("trial_ids is empty")
-    cols = [get_trial_returns(t, db_path) for t in trial_ids]
+    cols = [get_trial_returns(t, db_path, read_only=read_only) for t in trial_ids]
     return pd.concat(cols, axis=1).sort_index()

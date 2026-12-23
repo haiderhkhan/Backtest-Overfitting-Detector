@@ -1,19 +1,19 @@
 """Read-only access to the trial log for the dashboard. No Streamlit here.
 
-The library's trial_log._connect() opens read-WRITE and runs CREATE TABLE,
-so the dashboard does NOT use it. Every query here goes through
-connect_ro(): SQLite URI mode=ro, which makes any write raise. Caching
-lives in health_app.py (st.cache_data keyed on (db, tag, trial count)).
+By default the library's getters open read-WRITE and run CREATE TABLE, so
+the dashboard never calls them that way. Every query here goes through
+trial_log.connect_ro(): SQLite URI mode=ro, which makes any write raise.
+Caching lives in health_app.py (st.cache_data keyed on (db, tag, trial count)).
 """
 
 from __future__ import annotations
 
 import json
-import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 import pandas as pd
+
+from overfitting_detector.trial_log import _has_trials, connect_ro
 
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "data" / "psx_trials.db"
 PROXY_BADGE = "price-reversal proxy"
@@ -23,19 +23,6 @@ SELECT trial_id, created_at, params, sharpe_ratio, sharpe_basis, annualized_retu
        volatility, max_drawdown, num_observations, start_date, end_date
 FROM trials WHERE tag = ? ORDER BY sharpe_ratio DESC
 """
-
-
-def connect_ro(db_path: str | Path):
-    """Open the DB read-only. Missing file -> FileNotFoundError (mode=ro
-    never creates one). Use as `with connect_ro(p) as conn:`."""
-    p = Path(db_path).resolve()
-    if not p.is_file():
-        raise FileNotFoundError(f"no trial database at {p}")
-    return closing(sqlite3.connect(f"{p.as_uri()}?mode=ro", uri=True))
-
-
-def _has_trials(conn) -> bool:
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='trials'").fetchone() is not None
 
 
 def trial_counts(db_path: str | Path) -> dict:
