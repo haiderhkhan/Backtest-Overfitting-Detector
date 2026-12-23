@@ -1,7 +1,8 @@
 # Data Contract
 
 Names below are copied from the code: `overfitting_detector/trial_log.py`
-(tables), `pbo.py` (matrix), `report.py` (health report).
+(tables), `pbo.py` (matrix), `report.py` (health report), `pipeline.py`
+(extra report keys).
 
 ## Weekly returns (long format) — table `trial_returns`
 The engine passes `log_trial()` a pandas Series of weekly log returns
@@ -112,3 +113,26 @@ Notes:
 - `pbo.diagnosis` is `no_differentiation` when PBO is between 0.45 and 0.55
   (the strategies can't be told apart), `overfit` above 0.55, else `ok`.
 - `thresholds` shows the bands actually used (defaults above, or overrides).
+
+## Extra report keys — output of `report_for_tag()`
+`report_for_tag(tag, db_path, read_only=False)` builds the report above for
+every trial under one tag, and adds four top-level keys:
+| Key | Type | Note |
+|---|---|---|
+| tag | str | the tag the report covers |
+| num_trials | int | trials logged under the tag; the raw count DSR used |
+| winner_params | dict | params of the trial with the highest logged Sharpe |
+| winner_sharpe_annualized | float | that trial's Sharpe, ANNUALISED, as logged |
+
+`examples/real_psx_run.py` adds two more. They are not stored in the trial
+log, so a report built from the log (the live dashboard) never has them:
+| Key | Type | Note |
+|---|---|---|
+| data_warnings | list[str] | price-data problems found while loading |
+| sweep_warnings | list[str] | configs the sweep skipped, and why |
+
+When a check cannot run:
+- PBO: `value` is `null`, `grade` and `diagnosis` are `unknown`, and
+  `warnings` holds the reason ("PBO could not run: ...").
+- DSR or walk-forward: `report_for_tag()` raises `ValueError` with the
+  reason. An empty or `None` tag, or a tag with no trials, does the same.

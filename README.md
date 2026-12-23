@@ -202,6 +202,15 @@ health = generate_health_report(dsr, overfit, decay)
 print(health["overall"]["verdict"])
 ```
 
+Or do steps 2 to 5 in one call. It takes the trial with the highest Sharpe
+in the tag as the winner:
+
+```python
+from overfitting_detector import report_for_tag
+
+health = report_for_tag("round1_finalists", "trials.db")
+```
+
 Run `python example.py` for a full end-to-end demo on synthetic data, and
 `python -m pytest` for the test suite.
 
@@ -209,9 +218,25 @@ Run `python example.py` for a full end-to-end demo on synthetic data, and
 
 ```bash
 cp .env.example .env                      # add your PSXDATA_API_KEY
-python examples/real_psx_run.py          # fetches + caches, sweeps 90 momentum configs, prints the report
+python examples/real_psx_run.py          # fetches + caches, sweeps 256 momentum + value configs, prints the report
 PSX_OFFLINE=1 python examples/real_psx_run.py   # re-run from cache, no network
 ```
+
+### Dashboard
+
+```bash
+pip install -r requirements-dev.txt       # adds streamlit
+streamlit run dashboard/health_app.py
+```
+
+Pick a tag and the dashboard builds its Health Report live from the trial log,
+`data/psx_trials.db`. A 256-trial tag takes about 30 seconds the first time.
+It opens the log read-only: it never logs a trial, runs a sweep, or fetches
+prices.
+
+The log is not in this repo, so a fresh clone has nothing to show live until
+you run the sweep above. Until then, pick "Saved file" in the sidebar to open
+the saved report that ships with the repo.
 
 Before trusting any of it, read [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -228,11 +253,13 @@ Backtest-Overfitting-Detector/
 │   ├── 📄 pbo.py                # CSCV-based PBO calculation
 │   ├── 📄 walk_forward.py       # Rolling window validator + decay metric
 │   ├── 📄 report.py              # Aggregates everything into a Health Report
+│   ├── 📄 pipeline.py            # report_for_tag(): one tag in the log -> its Health Report
 │   └── 📂 tests/
 ├── 📄 example.py                 # End-to-end demo on synthetic data
 ├── 📂 data/                      # psxdata client, parquet cache, universe.yaml, weekly returns
 ├── 📂 engine/                    # crude momentum engine + parameter sweep
 ├── 📂 examples/real_psx_run.py   # real PSX data -> sweep -> detector
+├── 📂 dashboard/health_app.py    # Streamlit "Backtest Health" dashboard, read-only
 ├── 📂 docs/LIMITATIONS.md        # why every number is an upper bound
 ├── 📄 ARCHITECTURE.md            # Full system design + data contract
 ├── 📄 PRD.md · rules.md · phases.md · memory.md   # planning + continuity

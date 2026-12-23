@@ -1,6 +1,6 @@
 # Dashboard Spec — "Backtest Health" Panel
 
-> **Status:** Steps 0-7 done (revision 2 spec, 2026-10-03; built 2026-10-04). Real app: `dashboard/health_app.py`.
+> **Status:** Steps 0-7 done (revision 2 spec, 2026-10-03; built 2026-10-04). Live reports added 2026-12-24, marked **[live]** below. Real app: `dashboard/health_app.py`.
 > **Rule:** Built through Step 7. New work needs a fresh go.
 > **Revision note:** Rewritten against the REAL `generate_health_report()` output
 > from the v5 combo run, not guesses. Changes vs revision 1 are marked **[rev2]**.
@@ -23,8 +23,9 @@ Everything comes from the `report` dict returned by `generate_health_report(dsr,
 
 **Guaranteed top-level keys:** `overall`, `metrics`, `thresholds`.
 
-**[rev2] Optional top-level keys** (added by `examples/real_psx_run.py`, NOT by the library; always read with `.get()`):
-`data_warnings` (list[str]), `sweep_warnings` (list[str]), `winner_params` (dict), `tag` (str).
+**[rev2] Optional top-level keys** (NOT added by `generate_health_report()`; always read with `.get()`):
+- **[live]** `tag` (str), `num_trials` (int), `winner_params` (dict), `winner_sharpe_annualized` (float): added by the library's `report_for_tag()`, so every live report has them.
+- `data_warnings` (list[str]), `sweep_warnings` (list[str]): added only by `examples/real_psx_run.py`. The trial log does not store them, so a live report never has them.
 
 | Panel piece | Reads from |
 |---|---|
@@ -58,10 +59,12 @@ Everything comes from the `report` dict returned by `generate_health_report(dsr,
 
 | Zone | What's in it |
 |---|---|
-| **Sidebar** | Tag picker (which trials PBO compares), threshold sliders, refresh button |
+| **Sidebar** | **[live]** Source switch (Live or Saved file), database path, tag picker, refresh button, threshold sliders |
+| **[live] Under the title** | "Report computed at HH:MM" (live only) and the full tag name |
 | **Verdict banner** | Colour + label + the `verdict` sentence from `report["overall"]` |
 | **Context strip** | See below |
 | **3 metric cards** | DSR, PBO, Decay ratio |
+| **[live] "About this live report"** | Live only: configs logged out of the grid, trials in this tag next to the whole log, and which warnings are not available. Notes only; they never change a grade. |
 | **Tabs** | Overview · DSR · PBO · Walk-forward · Trial ledger |
 | **Footer** | "These numbers are upper bounds," linking to `docs/LIMITATIONS.md` |
 
@@ -72,7 +75,7 @@ Everything comes from the `report` dict returned by `generate_health_report(dsr,
 - Tag (`report.get("tag")`)
 - Winner params, collapsed (`report.get("winner_params")`)
 
-If `num_trials_raw` is larger than the number of rows `get_all_trials(tag)` returns for the same tag, show an amber note: "DSR trial count and ledger count disagree." (This guards against the 708-vs-256 problem found on 2026-10-03.)
+If `num_trials_raw` is larger than the number of rows `get_all_trials(tag)` returns for the same tag, show an amber note: "DSR trial count and ledger count disagree." (This guards against the 708-vs-256 problem found on 2026-10-03.) **[live]** It only protects Saved file mode: in live mode both numbers come from the same rows, so they always match. The configs-logged note and the extra-trials warning (§7) do that job there.
 
 ---
 
@@ -109,6 +112,7 @@ The card named in `overall.driven_by` gets a thicker outline.
 ### Overview
 - Plain-English explanation of each card.
 - **[rev2]** One combined warning list: all `warnings` from the three metrics, plus `data_warnings` and `sweep_warnings` (when present). Never collapsed.
+- **[live]** The green "No warnings in this report." is for saved reports only. A live report with an empty list says that data and skipped-config warnings are not available instead.
 
 ### DSR (the Skeptic)
 - Chart: `raw_sharpe` vs `expected_max_sr` (the "luck-only bar"), with `overfitting_gap` between.
@@ -147,15 +151,18 @@ The card named in `overall.driven_by` gets a thicker outline.
 ## 6. Data flow
 
 ```
-data/psx_trials.db ──► panel calls library (read-only) ──► report dict ──► cards / tabs
-                              ▲
-                 selected tag + thresholds
+Live:        data/psx_trials.db ──► report_for_tag(tag, db, read_only=True) ──► report dict ──► cards / tabs
+Saved file:  report JSON ─────────────────────────────────────────────────────► report dict ──► cards / tabs
 ```
 
-- **Recommended:** call the library live for the chosen tag, cached with `st.cache_data` keyed on (tag, trial count).
-- **Not recommended:** a saved `health.json` (goes stale).
+**[live] Decided 2026-12-24:** the report is built live for the picked tag. "Live" means live from the trial log. It does not fetch prices or run a sweep.
+
+- **[live] Saved file** stays as the second option (default: the v5 fixture `v5_report_16.json`). There the tag picker moves the ledger only, and a banner warns when the two tags differ.
+- **[live] The live picker lists only complete tags**, newest first. Complete = every config in the tag's grid (`engine.sweep.GRIDS`) is logged at least once. An old tag with no version counts as v1 only if every config in it is exactly a v1 config. Every hidden tag is named in the sidebar with the reason; untagged trials are left out.
+- **[live] Cache:** in memory only (`st.cache_data`), keyed on (DB path, tag, trial count, newest `created_at`), so a new trial under the tag means a fresh report. Building v5 takes about 30 seconds; a spinner says so. Refresh clears the report and ledger caches.
+- **[live] Trial count:** DSR counts the picked tag's trials. The whole-log total is shown beside it as context only.
 - **[rev2]** The DB path must be a setting, not hard-coded. The real DB is `data/psx_trials.db`; `trials.db` and `example_trials.db` also exist and are the wrong ones for real runs.
-- **[rev2]** The extra top-level keys (`data_warnings`, etc.) are built by `real_psx_run.py`, so a live library call for a tag will NOT contain them. The panel treats them as optional and shows nothing (not an error) when absent.
+- **[live]** `data_warnings` and `sweep_warnings` are built by `real_psx_run.py` and not stored in the log, so a live report does NOT contain them. Live mode says so on screen, because silence would look like "no problems".
 
 ---
 
@@ -172,13 +179,18 @@ data/psx_trials.db ──► panel calls library (read-only) ──► report di
 | **[rev2]** Optional top-level key missing | Skip that UI piece quietly. |
 | **[rev2]** DSR trial count ≠ ledger count for the tag | Amber note in the context strip (§3). |
 | **[rev2]** PBO window cut by more than ~25% | Amber "PBO used {x}% of the history" note, from the warning string. |
+| **[live]** Incomplete tag, or a tag whose grid is unknown | Left out of the live picker and named in the sidebar: "200 of 256 configs logged" or "expected count unknown". |
+| **[live]** Repeated params, or trials outside the tag's grid | Amber warning above the verdict. The tag can still be picked. |
+| **[live]** PBO cannot run | Grey PBO card, grade "unknown", with the reason in its warnings. |
+| **[live]** DSR or walk-forward cannot run, or the DB cannot be read | A plain message instead of the report. |
+| **[live]** No complete tag | A plain message; Saved file mode still works. |
 
 ---
 
 ## 8. Known issues to handle (flagged, not fixed)
 
 1. **Sharpe units are mixed.** `details["raw_sharpe"]` is **weekly** (v5: 0.1067). The headline Sharpe is **annualized** (0.1067 × √52 ≈ 0.77, matching the winner line). Fold Sharpes are annualized. Panel labels every Sharpe. Step 0 below fixes it at the source.
-2. **[rev2] Trial-count integrity.** On 2026-10-03 one tag held 708 trials (two full runs plus one interrupted run). It was cleaned to 256, and a unique-tag-suffix plus abort guard was written (verify with the test suite before relying on it). Still open: an interrupted sweep leaves a partial tag and nothing flags it. The §3 count-mismatch note is the dashboard's defence.
+2. **[rev2] Trial-count integrity.** On 2026-10-03 one tag held 708 trials (two full runs plus one interrupted run). It was cleaned to 256, and a unique-tag-suffix plus abort guard was written (verify with the test suite before relying on it). **[live]** An interrupted sweep still leaves a partial tag, but the live picker now leaves it out and names it in the sidebar (§6). In Saved file mode the §3 count-mismatch note is the defence.
 3. **Duplicate keys.** `num_folds` and `n_folds` hold the same value. Use `num_folds`.
 4. **[rev2] Alignment info is unstructured.** PBO's common-window cut is only a free-text warning. Suggested later `report.py` change: add `weeks_used` and `weeks_total` to `pbo.details`.
 5. **Threshold direction is not stored** in `report["thresholds"]`. Hard-code it in the panel.
@@ -229,6 +241,9 @@ Either way: keep logic out of `app.py` so the colour rules are testable without 
 ## 12. Open decisions (owner to choose later)
 
 - **File layout:** A or B (§9). Recommendation: A.
-- **Live compute vs saved JSON:** live (§6).
 - **Charts:** Streamlit built-ins first, Plotly only if the PBO histogram needs it.
-- **Where optional keys come from:** keep them in `real_psx_run.py`, or move `tag` / `winner_params` / warnings into the library report.
+- **[live] Data and sweep warnings:** store them in the trial log so live mode can show them, or leave them in `real_psx_run.py` only (today).
+
+**Decided:**
+- **[live] Live compute vs saved JSON** (2026-12-24): live by default, saved file as the second option (§6).
+- **[live] Where `tag` and `winner_params` come from** (2026-12-24): the library, `report_for_tag()` (§2).

@@ -53,12 +53,15 @@ don't remove old entries.
 | 2026-10-06 | Zero-variance strategies are excluded from PBO with a warning; a zero-variance DSR candidate gives DSR "unknown"; non-finite trial Sharpes leave V with a warning. metrics.sharpe_per_period is unchanged (a NaN version made log_trial fail on NOT NULL, so it was reverted) |
 | 2026-10-06 | Fresh fixture dashboard/tests/fixtures/v5_report_16.json (256 trials, 16 partitions); the old v5_report.json stays the dashboard default and powers the 708-vs-256 test |
 | 2026-12-24 | The saved report the dashboard opens is now v5_report_16.json (replaces the "stays default" part above). It uses 16 PBO blocks, not 8, and that is why v5 PBO went from 0.40 to 0.49 (same 256 trials; grade yellow -> red). The old v5_report.json is kept only for the tests |
+| 2026-12-24 | The dashboard builds its report live from the trial log by default; a saved JSON file is the second option (settles the open decision of 2026-10-04). "Live" never fetches prices or runs a sweep |
+| 2026-12-24 | The live picker lists only complete tags: every config in the tag's grid logged at least once. Hidden tags are named with the reason. A tag with no version counts as v1 only if all its configs are v1 configs |
+| 2026-12-24 | DSR keeps counting trials per tag; the whole-log total is shown beside it as a note. Changing N is a separate decision |
 
 ## Open questions
 
 Things not yet decided — resolve before the phase that needs them.
 
-- Live report compute per tag vs saved JSON is undecided.
+- Should the trial log store data and skipped-config warnings? It does not today, so live reports cannot show them.
 - Survivorship bias in universe.yaml; psxdata has no point-in-time index membership.
 - Thresholds: the v5 PBO grade moved from yellow (0.40 at 8 partitions) to red (0.49 at 16) by partition choice alone, so green/yellow/red recalibration is still open.
 - PBO silently drops misaligned dates (documented as a Known gap in
@@ -68,6 +71,20 @@ Things not yet decided — resolve before the phase that needs them.
 ## Session log
 
 Newest entry on top.
+
+### 2026-12-24 — Live dashboard from the trial log (Claude Code, session 14)
+Branch feat/live-dashboard, one local commit per stage. Trial log getters
+take read_only=True (mode=ro, never creates a file). New
+overfitting_detector/pipeline.py: report_for_tag() replaces the two copies of
+the pipeline; a PBO that cannot run = None / "unknown" with the reason.
+health_app.py: Live or Saved file switch, tag picker drives the whole report,
+in-memory cache, Refresh. Live notes: configs logged, extra trials, this tag
+vs the whole log (1,434 trials, 546 different settings), warnings not
+available. No statistic, grade or threshold changed. Live v5 = the saved
+v5_report_16.json on every shared value. 335 tests. DB untouched (SHA256
+checked every stage). STATUS.md table recomputed at 16 partitions: v1 PBO
+0.24 -> 0.37, v5 0.40 -> 0.49.
+Next: review and merge the branch; recalibrate thresholds.
 
 ### 2026-10-06 — PBO at 16 partitions, zero-variance guard, fresh v5 fixture (Claude Code, session 13)
 Covers the 2026-10-05 fixes and the 2026-10-06 queue (branch queue/2026-10-06).

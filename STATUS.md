@@ -1,24 +1,27 @@
 # STATUS — read this first when you come back
 
-Last updated: 2026-09-18 (end of Claude Code session 9, Phase 11). Written for Haider
-returning after ~3 weeks. Everything below is verified by `python -m pytest`
-on that date.
+Last updated: 2026-12-24 (end of Claude Code session 14, live dashboard). Written for
+Haider returning after a break. On that date `python -m pytest` passed and the
+results table below was recomputed from the trial log.
 
 ## What is built and working
 
 | File | Does | State |
 |---|---|---|
 | `overfitting_detector/metrics.py` | One shared Sharpe (per-period AND annualized, named by unit), drawdown, vol | done |
-| `overfitting_detector/trial_log.py` | SQLite log of every trial; `get_dsr_inputs()` hands DSR per-period Sharpes | done |
+| `overfitting_detector/trial_log.py` | SQLite log of every trial; `get_dsr_inputs()` hands DSR per-period Sharpes; every getter takes `read_only=True` | done |
 | `overfitting_detector/deflated_sharpe.py` | DSR per Bailey & López de Prado; non-excess kurtosis; unit guard; `effective_num_trials()` by SIGNED correlation clustering (mirrors stay separate; `signed=False` for |corr|); reports `dsr_raw_n` AND `dsr_effective_n`, headline picked by explicit `num_trials_mode` (default raw) | done |
-| `overfitting_detector/pbo.py` | CSCV / PBO with lambdas + omegas for plotting | done |
+| `overfitting_detector/pbo.py` | CSCV / PBO with lambdas + omegas for plotting; 16 partitions by default; warns about dropped dates and zero-variance strategies | done |
 | `overfitting_detector/walk_forward.py` | Rolling IS/OOS folds + decay ratio; `n_folds` in result; warns decay_ratio unreliable below 5 folds | done |
 | `overfitting_detector/report.py` | Green/yellow/red grading, plain-English verdicts, worst-of overall; PBO in 0.45-0.55 gets a separate `no_differentiation` diagnosis (IS ranking is noise), not an overfitting verdict | done |
+| `overfitting_detector/pipeline.py` | `report_for_tag()`: the one path from a tag in the log to its report; used by both example scripts and the dashboard | done |
 | `example.py` | End-to-end on synthetic data | done |
-| `dashboard/formatting.py` | Pure colour/number helpers (unit-tested) | done |
-| `dashboard/health_panel.py` | Streamlit panel, presentation only, zero stats | done |
-| `dashboard/mock_engine.py` | Fake engine — **this file IS the engine contract for now** | done |
-| `dashboard/app.py` | Standalone demo, no real data | done |
+| `dashboard/health_app.py` | **The real dashboard.** Live report for the picked tag, or a saved JSON file; read-only | done |
+| `dashboard/data.py` | Read-only queries: ledger, which tags are complete, repeats, whole-log totals | done |
+| `dashboard/formatting.py`, `charts.py` | Pure text, colour and chart-data helpers (unit-tested) | done |
+| `dashboard/health_panel.py` | Streamlit cards and tabs, presentation only, zero stats | done |
+| `dashboard/mock_engine.py` | Fake engine; the contract doc and the demo's data source | done |
+| `dashboard/app.py` | Old standalone demo, no real data | done |
 | `data/psx_client.py` | psxdata REST client; key from `.env`; rate-limit + retry/backoff | done |
 | `data/cache.py` | Parquet cache; `PSX_OFFLINE=1` forbids network; second run is fully offline | done |
 | `data/universe.yaml` + `universe.py` | 45 liquid KSE-100 names, hand-picked (current constituents — survivorship!) | done |
@@ -30,8 +33,10 @@ on that date.
 | `examples/real_psx_run.py` | Real PSX data -> sweep -> DSR + PBO + walk-forward -> report JSON; `--grid <key>` picks any grid in `GRIDS` | done |
 | `docs/LIMITATIONS.md` | Why every real-data number is an upper bound | done |
 
-Tests: 89 (58 core + 6 dashboard + 9 data layer + 16 engine). Data tests use a
-JSON fixture only — zero network. Streamlit rendering is not tested on purpose.
+Tests: 335 (191 core + 114 dashboard + 20 engine + 9 data layer + 1 example script).
+Data tests use a JSON fixture only — zero network. The dashboard tests also run
+the real app without a browser, on temporary databases. How it looks is checked
+by eye.
 
 ## How to run
 
@@ -41,10 +46,11 @@ pip install -r requirements-dev.txt      # + streamlit (dashboard only)
 
 python -m pytest                          # all tests
 python example.py                         # end-to-end demo, prints a report
-streamlit run dashboard/app.py            # dashboard demo, sidebar knobs
+streamlit run dashboard/health_app.py     # the real dashboard, live from data/psx_trials.db
+streamlit run dashboard/app.py            # old demo on made-up data
 
 cp .env.example .env                      # then put PSXDATA_API_KEY in it
-python examples/real_psx_run.py           # real PSX: fetch+cache 45 tickers, 90 momentum configs, report
+python examples/real_psx_run.py           # real PSX: fetch+cache 45 tickers, 256 configs (v5_combo), report
 PSX_OFFLINE=1 python examples/real_psx_run.py   # re-run from data/cache/ with no network (~6 min for 320 configs)
 python examples/real_psx_run.py --grid v4_value   # or v5_combo, v3, ... (any key of engine.sweep.GRIDS)
 python examples/compare_runs.py           # every sweep tag side by side
@@ -54,8 +60,10 @@ Read `docs/LIMITATIONS.md` before believing the real-data report.
 
 ## Real results so far (calibration, not trading)
 
-45 tickers, 2016-09 to 2026-09. Both sweeps live in `data/psx_trials.db`
-under their own tags; `examples/compare_runs.py` prints this table.
+45 tickers, 2016-09 to 2026-09. Every sweep lives in `data/psx_trials.db`
+under its own tag: 7 tags, 1,434 trials, 546 different settings (v5 was run
+three times). `examples/compare_runs.py` prints this table. PBO uses 16
+partitions; notes from before 2026-10-06 used 8, so their PBO values differ.
 
 Effective N is now SIGNED-correlation clustering (Phase 11). Under the
 old |corr| rule it was 2 / 3 / 4 for v1 / v2 / v3; signed it is 2 / 5 / 5,
@@ -64,24 +72,25 @@ config trades the same 45 names.
 
 | sweep | trials | eff. N | in-sample winner | Sharpe | DSR raw N | DSR eff. N | PBO | PBO dx | decay | folds | grade |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| v1 long-short momentum, no cost | 90 | 2 | mom lb 26w, hold 4w, quartiles | 0.17 | 0.03 | 0.51 | 0.24 | ok | -0.51 | 12 | FAIL |
-| v2 + long_only x cost x direction | 320 | 5 | **reversal** lb 4w, hold 1w, long-short, **0 cost** | 0.87 | 0.05 | 0.84 | 0.14 | ok | 1.15 | 13 | FAIL |
-| v3 momentum, executable only | 160 | 5 | mom lb 26w, hold 4w, quintiles, 25 bps | 0.34 | 0.00 | 0.15 | 0.53 | **no_differentiation** | -0.71 | 12 | FAIL |
+| v1 long-short momentum, no cost | 90 | 2 | mom lb 26w, hold 4w, quartiles | 0.17 | 0.03 | 0.51 | 0.37 | ok | -0.51 | 12 | FAIL |
+| v2 + long_only x cost x direction | 320 | 5 | **reversal** lb 4w, hold 1w, long-short, **0 cost** | 0.87 | 0.05 | 0.84 | 0.12 | ok | 1.15 | 13 | FAIL |
+| v3 momentum, executable only | 160 | 5 | mom lb 26w, hold 4w, quintiles, 25 bps | 0.34 | 0.00 | 0.15 | 0.55 | **no_differentiation** | -0.71 | 12 | FAIL |
 | v4 value proxy, executable only | 96 | 8 | value lb 104w, skip 52, hold 4w, terciles, 25 bps | 0.77 | 0.06 | 0.50 | 0.63 | overfit | 0.63 | 7 | FAIL |
-| v5 combo (v3 + v4 in one tag) | 256 | 14 | same value config as v4 | 0.77 | 0.01 | 0.28 | 0.40 | ok | 0.63 | 7 | FAIL |
+| v5 combo (v3 + v4 in one tag) | 256 | 14 | same value config as v4 | 0.77 | 0.01 | 0.28 | 0.49 | **no_differentiation** | 0.63 | 7 | FAIL |
 
 Reading the five together:
 - **Everything still fails DSR on the raw trial count.** The best Sharpe
   anyone found (0.87 zero-cost reversal, 0.77 value proxy) is about what
   the luckiest of a few hundred no-skill tries would show.
-- **v3's PBO of 0.53 is now correctly diagnosed as "no differentiation"**:
-  the momentum candidates are all the same bet, so the in-sample ranking
-  carries no information. That is a different problem from v4's PBO of
-  0.63, where the in-sample value winner reliably does WORSE out of sample.
-- **v5 is what PBO was designed for**: genuinely different strategies in
-  one set. PBO drops to 0.40 and effective N rises to 14, but the winner
-  is still the same value config and DSR raw N is 0.01. Mixing factors
-  made the comparison fairer; it did not make the winner real.
+- **v3's PBO of 0.55 is diagnosed as "no differentiation"**: the momentum
+  candidates are all the same bet, so the in-sample ranking carries no
+  information. That is a different problem from v4's PBO of 0.63, where
+  the in-sample value winner does WORSE out of sample more often than not.
+- **v5 mixes both factors in one set**, the kind of comparison PBO is meant
+  for. Effective N rises to 14, but PBO is 0.49: the in-sample winner lands
+  in the bottom half on unseen data about half the time, a coin flip. The
+  winner is still the same value config and DSR raw N is 0.01. Mixing
+  factors made the comparison fairer; it did not make the winner real.
 - **The value winner has only 7 walk-forward folds** (it needs 3 years of
   history before its first trade). Decay 0.63 is "yellow" on a thin base.
 
@@ -129,7 +138,11 @@ needs it.
 4. **Threshold recalibration.** The green/yellow/red bands (PBO 0.20/0.40,
    DSR 0.95/0.50, decay 0.70/0.40) are conventions. Revisit once a few
    dozen real PSX trials are logged and you can see where honest strategies
-   actually land.
+   actually land. The partition count matters too: v5's PBO is 0.40 (yellow)
+   at 8 partitions and 0.49 (red) at 16, on the same trials.
+4b. **Live reports cannot show data or skipped-config warnings.** The trial
+   log does not store them; the dashboard says so on screen. Storing them
+   would be a change to the log's schema.
 5. **Reverse-direction unit mismatch is deliberately NOT guarded.** DSR
    raises if per-period inputs look annualized (any |Sharpe| > 1.0). It does
    not raise if annualized inputs look per-period (all tiny). Reason: tiny
@@ -137,7 +150,7 @@ needs it.
    threshold that catches the bug without false alarms. `get_dsr_inputs()`
    makes the mistake hard to make in the first place.
 6. **README Quick Start** was executed against real signatures on
-   2026-09-18. If any function signature changes, re-run that block.
+   2026-12-24. If any function signature changes, re-run that block.
 7. **Coverage is not measured.** Add `pytest-cov` if you want a number.
 8. **Postgres migration** not started; schema is plain enough to port.
 9. **graphify-out/** and **data/cache/** are git-ignored. A fresh clone needs one online run (45 API calls) before `PSX_OFFLINE=1` works.
