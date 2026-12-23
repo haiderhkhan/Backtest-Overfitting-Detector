@@ -233,6 +233,7 @@ _TAIL = " of splits the in-sample winner ranked in the bottom half out of sample
     (0.20, "PBO = 0.20: moderate risk. In 20%" + _TAIL),
     (0.40, "PBO = 0.40: moderate risk. In 40%" + _TAIL),   # old text: "about a 1-in-2 chance"
     (2 / 3, "PBO = 0.67: high risk. In 67%" + _TAIL),
+    (0.70, "PBO = 0.70: high risk. In 70%" + _TAIL),       # old text: "about a 1-in-1 chance"
     (0.95, "PBO = 0.95: high risk. In 95%" + _TAIL),       # old text: "about a 1-in-1 chance"
     (1.0, "PBO = 1.00: high risk. In 100%" + _TAIL),
 ])

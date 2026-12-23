@@ -52,6 +52,7 @@ don't remove old entries.
 | 2026-10-06 | compute_pbo is vectorized with numpy and proven equal to the old per-column loop (random, tied, NaN-date and inf matrices; real v5 data at 8 and 12 partitions) |
 | 2026-10-06 | Zero-variance strategies are excluded from PBO with a warning; a zero-variance DSR candidate gives DSR "unknown"; non-finite trial Sharpes leave V with a warning. metrics.sharpe_per_period is unchanged (a NaN version made log_trial fail on NOT NULL, so it was reverted) |
 | 2026-10-06 | Fresh fixture dashboard/tests/fixtures/v5_report_16.json (256 trials, 16 partitions); the old v5_report.json stays the dashboard default and powers the 708-vs-256 test |
+| 2026-12-24 | The saved report the dashboard opens is now v5_report_16.json (replaces the "stays default" part above). It uses 16 PBO blocks, not 8, and that is why v5 PBO went from 0.40 to 0.49 (same 256 trials; grade yellow -> red). The old v5_report.json is kept only for the tests |
 
 ## Open questions
 

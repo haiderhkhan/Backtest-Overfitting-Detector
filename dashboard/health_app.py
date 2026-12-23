@@ -38,7 +38,7 @@ from dashboard.health_panel import (  # noqa: E402
     render_walk_forward_tab,
 )
 
-DEFAULT_REPORT = ROOT / "dashboard" / "tests" / "fixtures" / "v5_report.json"
+DEFAULT_REPORT = ROOT / "dashboard" / "tests" / "fixtures" / "v5_report_16.json"
 
 st.set_page_config(page_title="Backtest Health", layout="wide")
 st.title("Backtest Health")
