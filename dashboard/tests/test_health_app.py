@@ -102,6 +102,32 @@ def test_picked_tag_survives_a_newer_sweep(db, built):
     assert _strip(at)["Tag"] == OLD
 
 
+def test_live_notes_are_visible_and_extra_trials_are_warned_about(db):
+    at = _run(AppTest.from_file(APP, default_timeout=60))
+    notes = "\n".join(i.value for i in at.info)
+    assert "3 of 3 configs logged" in notes
+    assert "DSR counts 3 trials in this tag. The log holds 9 trials in total (at most 3 different" in notes
+    assert "not available in live mode" in notes
+    assert not any("extra trials" in w.value for w in at.warning)
+
+    _sweep(db, NEW, [TINY[0], {"lookback_weeks": 99}], "2026-02-02T00:00:00")
+    _run(at)
+    assert _strip(at)["Tag"] == NEW  # still complete, so still on show
+    extra = [w.value for w in at.warning if "extra trials" in w.value]
+    assert len(extra) == 1 and "1 repeats params" in extra[0] and "1 outside its grid" in extra[0]
+
+
+def test_overview_never_gives_an_all_clear_in_live_mode():
+    def page(live):
+        from dashboard.health_panel import render_overview_tab
+        render_overview_tab({"metrics": {}}, live=live)
+
+    at = _run(AppTest.from_function(page, kwargs={"live": True}))
+    assert not at.success and any("not available in live mode" in i.value for i in at.info)
+    at = _run(AppTest.from_function(page, kwargs={"live": False}))
+    assert [s.value for s in at.success] == ["No warnings in this report."]
+
+
 def test_saved_file_mode_still_works_and_computes_nothing(db, built):
     at = AppTest.from_file(APP, default_timeout=60)
     at.session_state["report_source"] = "Saved file"

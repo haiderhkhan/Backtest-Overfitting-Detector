@@ -305,12 +305,47 @@ def hidden_tags_line(hidden: dict) -> str | None:
     half-finished sweep never vanishes without a word."""
     if not hidden:
         return None
-    why = [
-        f"{tag} (expected count unknown)" if info["expected"] is None
-        else f"{tag} ({info['found']} of {info['expected']} configs logged)"
-        for tag, info in hidden.items()
-    ]
+    why = [f"{tag} ({coverage_text(info)})" for tag, info in hidden.items()]
     return f"{len(why)} tag{'' if len(why) == 1 else 's'} hidden: {'; '.join(why)}"
+
+
+# --- Live mode notes. They sit next to the report and never change a grade. ---
+# `info` is one entry of data.live_tags(); `totals` is data.log_totals().
+
+LIVE_WARNINGS_NOTE = (
+    "Data warnings and skipped-config warnings are not available in live mode, because the trial log "
+    "does not store them. Seeing none here does not mean there were none."
+)
+
+
+def coverage_text(info: dict) -> str:
+    if info["expected"] is None:
+        return "expected count unknown"
+    return f"{info['found']} of {info['expected']} configs logged"
+
+
+def extra_trials_warning(info: dict) -> str | None:
+    """Warn when a tag holds more than one clean pass over its grid."""
+    repeats = info["trials"] - info["different"]
+    off_grid = 0 if info["expected"] is None else info["different"] - info["found"]
+    parts = []
+    if repeats:
+        parts.append(f"{repeats} repeat{'s' if repeats == 1 else ''} params already logged under it")
+    if off_grid:
+        parts.append(f"{off_grid} outside its grid")
+    if not parts:
+        return None
+    return f"This tag has extra trials: {' and '.join(parts)}. DSR and PBO count each one as a separate strategy."
+
+
+def total_tries_note(num_trials: int, totals: dict) -> str:
+    """`different` counts params as they were saved. Older grids saved fewer keys
+    for the same settings, so it is an upper limit, hence "at most"."""
+    counted = f"DSR counts {num_trials:,} trials in this tag"
+    if totals["trials"] <= num_trials:
+        return f"{counted}, and the log holds no others."
+    return (f"{counted}. The log holds {totals['trials']:,} trials in total (at most {totals['different']:,} "
+            f"different settings), so {num_trials:,} may understate how much was tried.")
 
 
 def tag_mismatch_banner(report_tag, picked_tag) -> str | None:

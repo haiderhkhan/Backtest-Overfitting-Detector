@@ -135,7 +135,8 @@ def test_live_tags_newest_first_untagged_left_out_and_unreadable_params_not_coun
     tags = data.live_tags(db)
     assert _sha(db) == before
     assert list(tags) == [partial, done, "mine"]
-    assert tags[partial] == {"trials": 90, "newest": "2026-11-01T00:00:00", "found": 89, "expected": 90}
+    assert tags[partial] == {"trials": 90, "different": 90, "newest": "2026-11-01T00:00:00",
+                             "found": 89, "expected": 90}
     assert [data.is_complete(i) for i in tags.values()] == [False, True, False]
     assert hidden_tags_line({t: i for t, i in tags.items() if not data.is_complete(i)}) == (
         f"2 tags hidden: {partial} (89 of 90 configs logged); mine (expected count unknown)"
@@ -147,6 +148,22 @@ def test_live_tags_of_an_empty_db(tmp_path):
     empty = tmp_path / "empty.db"
     empty.touch()
     assert data.live_tags(empty) == {}
+    assert data.log_totals(empty) == {"trials": 0, "different": 0}
+
+
+def test_repeated_params_are_found_whatever_the_key_order(tmp_path):
+    swapped = json.dumps(dict(reversed(json.loads(PLAIN).items())))
+    assert swapped != PLAIN
+    db = _db(tmp_path, [("A", PLAIN, 1.0), ("A", swapped, 1.1), ("A", PROXY, 1.2),
+                        ("A", "{broken", 1.0), ("A", "{torn", 1.0),  # unreadable, but not the same text
+                        ("B", PLAIN, 1.0), (None, '{"i": 1}', 1.0)])
+    before = _sha(db)
+    tags = data.live_tags(db)
+    assert (tags["A"]["trials"], tags["A"]["different"]) == (5, 4)
+    assert (tags["B"]["trials"], tags["B"]["different"]) == (1, 1)
+    # the whole log: B repeats A's params, and the untagged trial counts too
+    assert data.log_totals(db) == {"trials": 7, "different": 5}
+    assert _sha(db) == before
 
 
 @pytest.mark.skipif(not data.DEFAULT_DB.is_file(), reason="real data/psx_trials.db not on this machine")

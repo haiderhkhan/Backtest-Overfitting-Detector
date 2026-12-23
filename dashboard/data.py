@@ -74,9 +74,16 @@ def is_complete(info: dict) -> bool:
     return info["expected"] is not None and info["found"] == info["expected"]
 
 
+def count_different(texts: list[str]) -> int:
+    """How many different params there are. Key order does not matter; params
+    that cannot be read are compared as plain text."""
+    parsed = [(parse_params(t)[0], t) for t in texts]
+    return len({t if p is None else json.dumps(p, sort_keys=True) for p, t in parsed})
+
+
 def live_tags(db_path: str | Path) -> dict[str, dict]:
-    """{tag: {"trials", "newest", "found", "expected"}}, newest tag first.
-    Untagged trials are left out; {} for an empty DB."""
+    """{tag: {"trials", "different", "newest", "found", "expected"}}, newest tag
+    first. Untagged trials are left out; {} for an empty DB."""
     with connect_ro(db_path) as conn:
         if not _has_trials(conn):
             return {}
@@ -84,11 +91,25 @@ def live_tags(db_path: str | Path) -> dict[str, dict]:
                             "WHERE tag IS NOT NULL ORDER BY created_at DESC").fetchall()
     by_tag: dict[str, list] = {}
     for tag, created_at, params in rows:
-        by_tag.setdefault(tag, []).append((created_at, parse_params(params)[0] or {}))
+        by_tag.setdefault(tag, []).append((created_at, params))
     return {
-        tag: {"trials": len(trials), "newest": trials[0][0], **grid_coverage(tag, [p for _, p in trials])}
+        tag: {
+            "trials": len(trials),
+            "different": count_different([p for _, p in trials]),
+            "newest": trials[0][0],
+            **grid_coverage(tag, [parse_params(p)[0] or {} for _, p in trials]),
+        }
         for tag, trials in by_tag.items()
     }
+
+
+def log_totals(db_path: str | Path) -> dict:
+    """{"trials", "different"} for the WHOLE log, untagged trials included."""
+    with connect_ro(db_path) as conn:
+        if not _has_trials(conn):
+            return {"trials": 0, "different": 0}
+        texts = [p for (p,) in conn.execute("SELECT params FROM trials")]
+    return {"trials": len(texts), "different": count_different(texts)}
 
 
 def proxy_badge(params: dict | None) -> str:

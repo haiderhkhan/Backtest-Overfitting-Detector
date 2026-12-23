@@ -18,6 +18,7 @@ from dashboard.formatting import (
     above_tabs_warning,
     CARD_EXPLAINERS,
     HISTORY_NOTE,
+    LIVE_WARNINGS_NOTE,
     card_model,
     combined_warnings,
     context_strip,
@@ -252,14 +253,19 @@ def render_walk_forward_tab(report: dict) -> None:
         st.altair_chart(bars, width="stretch")
 
 
-def render_overview_tab(report: dict) -> None:
-    """Plain-English meaning of each card, then every warning in one list (never collapsed)."""
+def render_overview_tab(report: dict, live: bool = False) -> None:
+    """Plain-English meaning of each card, then every warning in one list (never collapsed).
+    `live` = built from the trial log, which stores no data or sweep warnings, so
+    an empty list must not read as an all-clear."""
     for name in ("dsr", "pbo", "decay_ratio"):
         st.markdown(f"**{metric_title(name)}:** {CARD_EXPLAINERS[name]}")
     st.info(HISTORY_NOTE)
     warnings = combined_warnings(report)
     if not warnings:
-        st.success("No warnings in this report.")
+        if live:
+            st.info(f"No warnings from the three checks. {LIVE_WARNINGS_NOTE}")
+        else:
+            st.success("No warnings in this report.")
         return
     st.subheader(f"{warnings_heading(report)} ({len(warnings)})")
     st.warning("\n".join(f"- **{src}:** {msg}" for src, msg in warnings))

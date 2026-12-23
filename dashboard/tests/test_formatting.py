@@ -252,6 +252,44 @@ def test_old_caution_banner_content_is_all_on_cards_and_overview():
     assert f.warnings_heading(_report()).startswith("Insufficient history")
 
 
+# --- live mode notes ---
+
+def _info(trials, different, found, expected=256):
+    return {"trials": trials, "different": different, "found": found, "expected": expected}
+
+
+def test_coverage_text():
+    assert f.coverage_text(_info(256, 256, 256)) == "256 of 256 configs logged"
+    assert f.coverage_text(_info(200, 200, 200)) == "200 of 256 configs logged"
+    assert f.coverage_text(_info(5, 5, 0, None)) == "expected count unknown"
+
+
+def test_extra_trials_warning_tells_repeats_from_off_grid_trials():
+    assert f.extra_trials_warning(_info(256, 256, 256)) is None
+    assert f.extra_trials_warning(_info(200, 200, 200)) is None  # incomplete is not "extra"
+    assert "1 repeats params already logged" in f.extra_trials_warning(_info(257, 256, 256))
+    doubled = f.extra_trials_warning(_info(512, 256, 256))
+    assert "256 repeat params already logged" in doubled and "outside" not in doubled
+    off_grid = f.extra_trials_warning(_info(258, 258, 256))
+    assert "2 outside its grid" in off_grid and "repeat" not in off_grid
+    both = f.extra_trials_warning(_info(259, 258, 256))
+    assert "1 repeats params already logged" in both and "2 outside its grid" in both
+    # 256 rows can still hide a repeat: 255 configs, one of them twice
+    assert "1 repeats" in f.extra_trials_warning(_info(256, 255, 255))
+    # grid unknown: nothing can be called off-grid, but a repeat is still a repeat
+    assert f.extra_trials_warning(_info(5, 5, 0, None)) is None
+    assert "1 repeats" in f.extra_trials_warning(_info(5, 4, 0, None))
+
+
+def test_total_tries_note():
+    assert f.total_tries_note(256, {"trials": 1434, "different": 746}) == (
+        "DSR counts 256 trials in this tag. The log holds 1,434 trials in total (at most 746 different "
+        "settings), so 256 may understate how much was tried."
+    )
+    alone = f.total_tries_note(3, {"trials": 3, "different": 3})
+    assert "holds no others" in alone and "understate" not in alone
+
+
 # --- the line that replaces the old caution banner ---
 
 def test_above_tabs_line_for_v5_keeps_heading_and_points_to_overview():

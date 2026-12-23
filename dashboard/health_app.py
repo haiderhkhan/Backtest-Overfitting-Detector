@@ -27,11 +27,15 @@ sys.path.insert(0, str(ROOT))
 from dashboard import data  # noqa: E402
 from dashboard.formatting import (  # noqa: E402
     FOOTER,
+    LIVE_WARNINGS_NOTE,
     band_from_range,
+    coverage_text,
+    extra_trials_warning,
     hidden_tags_line,
     metric_title,
     slider_range,
     tag_mismatch_banner,
+    total_tries_note,
 )
 from dashboard.health_panel import (  # noqa: E402
     render_dsr_tab,
@@ -80,6 +84,7 @@ db = st.sidebar.text_input("Trial database (opened read-only)", str(data.DEFAULT
 try:
     counts = data.trial_counts(db)
     tags = data.live_tags(db) if live else {}
+    totals = data.log_totals(db) if live else None
 except (FileNotFoundError, sqlite3.Error) as e:
     counts, tags = None, {}
     st.sidebar.error(f"Cannot read the trial database: {e}")
@@ -130,17 +135,23 @@ user_thresholds = {
     for name, band in report["thresholds"].items()
 }
 
-banner = None if live else tag_mismatch_banner(tag, picked)
+# Live: the DSR-count-vs-ledger check in the panel always matches (both come from the
+# same rows), so it protects nothing here. The extra-trials warning and the
+# configs-logged line below do that job instead.
+banner = extra_trials_warning(tags[picked]) if live else tag_mismatch_banner(tag, picked)
 if banner:
     st.warning(banner, icon="⚠️")
 
 render_health_panel(report, ledger_count, user_thresholds)
+if live:  # notes only: nothing here feeds back into a grade
+    notes = [f"{coverage_text(tags[picked])}.", total_tries_note(report["num_trials"], totals), LIVE_WARNINGS_NOTE]
+    st.info("**About this live report**\n" + "\n".join(f"- {note}" for note in notes))
 
 overview_tab, dsr_tab, pbo_tab, wf_tab, ledger_tab = st.tabs(
     ["Overview", "DSR", "PBO", "Walk-forward", "Trial ledger"]
 )
 with overview_tab:
-    render_overview_tab(report)
+    render_overview_tab(report, live=live)
 with dsr_tab:
     render_dsr_tab(report)
 with pbo_tab:
