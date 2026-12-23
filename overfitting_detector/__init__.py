@@ -2,10 +2,12 @@
 
 Pipeline: log_trial -> deflated_sharpe_ratio + compute_pbo
           -> walk_forward_validate -> generate_health_report
+report_for_tag() runs everything after log_trial for one tag.
 """
 
 from .deflated_sharpe import deflated_sharpe_ratio
 from .pbo import align_to_common_start, compute_pbo
+from .pipeline import report_for_tag
 from .report import DEFAULT_THRESHOLDS, generate_health_report
 from .trial_log import (
     get_all_trials,
@@ -27,5 +29,6 @@ __all__ = [
     "compute_pbo",
     "walk_forward_validate",
     "generate_health_report",
+    "report_for_tag",
     "DEFAULT_THRESHOLDS",
 ]

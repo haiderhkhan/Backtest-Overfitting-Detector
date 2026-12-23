@@ -4,8 +4,8 @@
     python examples/compare_runs.py --json     # full reports as JSON
 
 Per tag: in-sample winner, its annualized Sharpe, DSR, PBO, walk-forward
-decay ratio, and the overall grade. Nothing is recomputed differently from
-real_psx_run.py; this just runs the same detector once per tag.
+decay ratio, and the overall grade. Same report_for_tag() as real_psx_run.py,
+run once per tag.
 """
 
 from __future__ import annotations
@@ -19,39 +19,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from overfitting_detector import (  # noqa: E402
-    align_to_common_start,
-    compute_pbo,
-    deflated_sharpe_ratio,
-    generate_health_report,
-    get_all_trials,
-    get_dsr_inputs,
-    get_returns_matrix,
-    get_trial_returns,
-    walk_forward_validate,
-)
+from overfitting_detector import get_all_trials, report_for_tag  # noqa: E402
 
 DB = str(ROOT / "data" / "psx_trials.db")
-
-
-def report_for_tag(tag: str, db_path: str = DB) -> dict:
-    trials = get_all_trials(tag=tag, db_path=db_path)
-    winner = trials.sort_values("sharpe_ratio").iloc[-1]
-    wr = get_trial_returns(winner["trial_id"], db_path=db_path)
-    matrix = get_returns_matrix(trials["trial_id"].tolist(), db_path=db_path)
-    dsr = deflated_sharpe_ratio(
-        wr, **get_dsr_inputs(tag=tag, db_path=db_path), trial_returns_matrix=matrix
-    )
-    # cut warm-up / early end so every trial has a return; DSR keeps the full matrix + count
-    pbo_matrix, alignment = align_to_common_start(matrix)
-    pbo = compute_pbo(pbo_matrix, alignment=alignment)  # library default partitions (16)
-    wf = walk_forward_validate(wr, "3Y", "6M", "6M")
-    rep = generate_health_report(dsr, pbo, wf)
-    rep["tag"] = tag
-    rep["num_trials"] = int(len(trials))
-    rep["winner_params"] = winner["params"]
-    rep["winner_sharpe_annualized"] = float(winner["sharpe_ratio"])
-    return rep
 
 
 def _round(x, digits: int):
