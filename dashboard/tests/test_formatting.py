@@ -282,8 +282,8 @@ def test_extra_trials_warning_tells_repeats_from_off_grid_trials():
 
 
 def test_total_tries_note():
-    assert f.total_tries_note(256, {"trials": 1434, "different": 746}) == (
-        "DSR counts 256 trials in this tag. The log holds 1,434 trials in total (at most 746 different "
+    assert f.total_tries_note(256, {"trials": 1434, "different": 546}) == (
+        "DSR counts 256 trials in this tag. The log holds 1,434 trials in total (546 different "
         "settings), so 256 may understate how much was tried."
     )
     alone = f.total_tries_note(3, {"trials": 3, "different": 3})

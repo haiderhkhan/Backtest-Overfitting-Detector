@@ -75,6 +75,7 @@ def test_live_is_the_default_and_the_picker_drives_the_whole_report(db, built):
     picker.set_value(OLD)
     _run(at)
     assert _strip(at)["Tag"] == OLD and built == [NEW, OLD]
+    assert f"Tag: `{OLD}`" in [m.value for m in at.markdown]  # in full: the picker and the strip cut it off
     assert any(OLD in s.value for s in at.subheader)  # the ledger tab followed too
     assert not any("You are viewing tag" in w.value for w in at.warning)
     assert db.read_bytes() == before
@@ -106,7 +107,7 @@ def test_live_notes_are_visible_and_extra_trials_are_warned_about(db):
     at = _run(AppTest.from_file(APP, default_timeout=60))
     notes = "\n".join(i.value for i in at.info)
     assert "3 of 3 configs logged" in notes
-    assert "DSR counts 3 trials in this tag. The log holds 9 trials in total (at most 3 different" in notes
+    assert "DSR counts 3 trials in this tag. The log holds 9 trials in total (3 different" in notes
     assert "not available in live mode" in notes
     assert not any("extra trials" in w.value for w in at.warning)
 

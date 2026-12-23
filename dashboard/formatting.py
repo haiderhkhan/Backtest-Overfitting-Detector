@@ -339,12 +339,11 @@ def extra_trials_warning(info: dict) -> str | None:
 
 
 def total_tries_note(num_trials: int, totals: dict) -> str:
-    """`different` counts params as they were saved. Older grids saved fewer keys
-    for the same settings, so it is an upper limit, hence "at most"."""
+    """What DSR counted, next to everything the log holds."""
     counted = f"DSR counts {num_trials:,} trials in this tag"
     if totals["trials"] <= num_trials:
         return f"{counted}, and the log holds no others."
-    return (f"{counted}. The log holds {totals['trials']:,} trials in total (at most {totals['different']:,} "
+    return (f"{counted}. The log holds {totals['trials']:,} trials in total ({totals['different']:,} "
             f"different settings), so {num_trials:,} may understate how much was tried.")
 
 

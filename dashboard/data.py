@@ -9,11 +9,13 @@ Caching lives in health_app.py (st.cache_data keyed on (db, tag, trial count)).
 from __future__ import annotations
 
 import json
+from functools import lru_cache
+from inspect import signature
 from pathlib import Path
 
 import pandas as pd
 
-from engine.sweep import GRIDS, build_grid
+from engine.sweep import ENGINES, GRIDS, build_grid
 from overfitting_detector.trial_log import _has_trials, connect_ro
 
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "data" / "psx_trials.db"
@@ -74,11 +76,27 @@ def is_complete(info: dict) -> bool:
     return info["expected"] is not None and info["found"] == info["expected"]
 
 
+@lru_cache
+def _engine_defaults(factor: str) -> dict:
+    """The default settings of the engine run_sweep picks for a factor; {} if unknown."""
+    if factor not in ENGINES:
+        return {}
+    args = signature(ENGINES[factor]).parameters.values()
+    return {a.name: a.default for a in args if a.default is not a.empty}
+
+
+def full_settings(params: dict) -> dict:
+    """Saved params plus what the engine used for every key left out. Older grids
+    saved fewer keys (v1 four, v2 and v3 no factor) for the same settings."""
+    factor = params.get("factor", "momentum")  # the same rule as run_sweep
+    return {**_engine_defaults(str(factor)), **params, "factor": factor}
+
+
 def count_different(texts: list[str]) -> int:
-    """How many different params there are. Key order does not matter; params
-    that cannot be read are compared as plain text."""
+    """How many different settings there are. Key order and left-out defaults do not
+    matter; params that cannot be read are compared as plain text."""
     parsed = [(parse_params(t)[0], t) for t in texts]
-    return len({t if p is None else json.dumps(p, sort_keys=True) for p, t in parsed})
+    return len({t if p is None else json.dumps(full_settings(p), sort_keys=True) for p, t in parsed})
 
 
 def live_tags(db_path: str | Path) -> dict[str, dict]:

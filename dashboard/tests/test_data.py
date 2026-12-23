@@ -151,6 +151,22 @@ def test_live_tags_of_an_empty_db(tmp_path):
     assert data.log_totals(empty) == {"trials": 0, "different": 0}
 
 
+def test_same_settings_saved_with_fewer_keys_count_once():
+    """v1 saved 4 keys and v3 no factor; run_sweep ran them on the engine's defaults."""
+    def texts(*versions):
+        return [json.dumps({"factor": "momentum", **c} if v == "v5_combo" else c)
+                for v in versions for c in build_grid(GRIDS[v])]
+
+    assert data.count_different(texts("v1")) == 90  # filling in defaults never merges real differences
+    assert data.count_different(texts("v5_combo")) == 256
+    assert data.count_different(texts("v3", "v5_combo")) == 256  # v3 is the momentum half of v5
+    # v1 and v2 share lookback x skip x holding {1, 4} x quantiles {3, 5}: 5*2*2*2 = 40 settings
+    assert data.count_different(texts("v1", "v2")) == 90 + 320 - 40
+    # momentum's defaults are not value's, and an unknown factor gets none
+    assert data.count_different(['{"factor": "value"}', '{"factor": "momentum"}', "{}",
+                                 '{"factor": "quality"}', '{"factor": ["odd"]}']) == 4
+
+
 def test_repeated_params_are_found_whatever_the_key_order(tmp_path):
     swapped = json.dumps(dict(reversed(json.loads(PLAIN).items())))
     assert swapped != PLAIN

@@ -123,6 +123,8 @@ if live:
     st.caption(f"Report computed at {computed_at}")
 
 tag = report.get("tag")
+if tag:
+    st.markdown(f"Tag: `{tag}`")  # in full: the picker and the strip below cut long tags off
 # DB readable but tag absent -> 0, which correctly trips the mismatch note
 ledger_count = counts.get(tag, 0) if counts is not None and tag else None
 
