@@ -1,2 +1,6 @@
 -r requirements.txt
 streamlit>=1.40
+# web page: api/ (fastapi, uvicorn) and its tests (httpx2, used by FastAPI's test client)
+fastapi>=0.168
+uvicorn>=0.51
+httpx2>=2.18
