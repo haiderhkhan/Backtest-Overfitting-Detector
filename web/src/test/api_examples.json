@@ -1,0 +1,2216 @@
+{
+ "sources": {
+  "db_readable": true,
+  "live_problem": null,
+  "tags": [
+   {
+    "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+    "trials": 256,
+    "newest": "2026-10-03T09:00:00+00:00"
+   },
+   {
+    "tag": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01",
+    "trials": 96,
+    "newest": "2026-09-01T09:00:00+00:00"
+   }
+  ],
+  "hidden_tags_line": "1 tag hidden: psx_momentum_v3_kse100_liquid_starter_2026-10-04 (3 of 160 configs logged)",
+  "default": {
+   "source": "live",
+   "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+  }
+ },
+ "live": {
+  "source": "live",
+  "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+  "computed_at": "2026-10-04T15:30:00+05:00",
+  "notice": null,
+  "report": {
+   "overall": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "verdict": "FAIL: worst check is dsr — DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran."
+   },
+   "metrics": {
+    "dsr": {
+     "value": 0.01103503017820763,
+     "grade": "red",
+     "verdict": "DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran.",
+     "warnings": [
+      "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     ],
+     "details": {
+      "raw_sharpe": 0.10672824017584066,
+      "expected_max_sr": 0.22178116909701498,
+      "sharpe_std_error": 0.050259890609567794,
+      "overfitting_gap": -0.11505292892117432,
+      "num_trials": 256,
+      "num_trials_mode": "raw",
+      "num_trials_raw": 256,
+      "num_trials_effective": 14,
+      "dsr_raw_n": 0.01103503017820763,
+      "dsr_effective_n": 0.28345062071428273,
+      "raw_sharpe_annualized": 0.7696282849880586,
+      "expected_max_sr_annualized": 1.599286754223274
+     }
+    },
+    "pbo": {
+     "value": 0.4926961926961927,
+     "grade": "red",
+     "verdict": "PBO = 0.49 — no differentiation: the in-sample ranking is noise. The candidate set does not contain meaningfully different strategies (or none of them has an edge); this is not evidence of overfitting per se.",
+     "warnings": [
+      "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     ],
+     "diagnosis": "no_differentiation",
+     "details": {
+      "num_combinations": 12870,
+      "num_strategies": 256,
+      "lambdas": []
+     }
+    },
+    "decay_ratio": {
+     "value": 0.6333490264822499,
+     "grade": "yellow",
+     "verdict": "Decay ratio = 0.63 — out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+     "warnings": [],
+     "details": {
+      "num_folds": 7,
+      "n_folds": 7,
+      "folds": [
+       {
+        "fold": 1,
+        "is_start": "2019-10-04",
+        "is_end": "2022-09-30",
+        "oos_start": "2022-10-07",
+        "oos_end": "2023-03-31",
+        "is_sharpe": 1.3390925796528186,
+        "oos_sharpe": 2.5342432355730837,
+        "is_max_drawdown": -0.08382374665055325,
+        "oos_max_drawdown": -0.01645077248961846
+       },
+       {
+        "fold": 2,
+        "is_start": "2020-04-10",
+        "is_end": "2023-03-31",
+        "oos_start": "2023-04-07",
+        "oos_end": "2023-09-29",
+        "is_sharpe": 1.1775079452754325,
+        "oos_sharpe": -0.9106942064801894,
+        "is_max_drawdown": -0.09941255937460891,
+        "oos_max_drawdown": -0.06722432024937064
+       },
+       {
+        "fold": 3,
+        "is_start": "2020-10-09",
+        "is_end": "2023-09-29",
+        "oos_start": "2023-10-06",
+        "oos_end": "2024-03-29",
+        "is_sharpe": 0.5214519200823693,
+        "oos_sharpe": 0.853473094434414,
+        "is_max_drawdown": -0.0994125593746088,
+        "oos_max_drawdown": -0.0834817926880026
+       },
+       {
+        "fold": 4,
+        "is_start": "2021-04-09",
+        "is_end": "2024-03-29",
+        "oos_start": "2024-04-05",
+        "oos_end": "2024-09-27",
+        "is_sharpe": 0.3481572364393958,
+        "oos_sharpe": 0.2442245453453957,
+        "is_max_drawdown": -0.09941255937460902,
+        "oos_max_drawdown": -0.08224262460056786
+       },
+       {
+        "fold": 5,
+        "is_start": "2021-10-08",
+        "is_end": "2024-09-27",
+        "oos_start": "2024-10-04",
+        "oos_end": "2025-03-28",
+        "is_sharpe": 0.3652443786621991,
+        "oos_sharpe": -0.2686148928997888,
+        "is_max_drawdown": -0.09941255937460891,
+        "oos_max_drawdown": -0.0619556695828426
+       },
+       {
+        "fold": 6,
+        "is_start": "2022-04-08",
+        "is_end": "2025-03-28",
+        "oos_start": "2025-04-04",
+        "oos_end": "2025-10-03",
+        "is_sharpe": 0.2710669466250467,
+        "oos_sharpe": 0.27978577197186744,
+        "is_max_drawdown": -0.11220171465631001,
+        "oos_max_drawdown": -0.03818263991811577
+       },
+       {
+        "fold": 7,
+        "is_start": "2022-10-07",
+        "is_end": "2025-10-03",
+        "oos_start": "2025-10-10",
+        "oos_end": "2026-04-03",
+        "is_sharpe": 0.4514134335192191,
+        "oos_sharpe": 0.10114447433706963,
+        "is_max_drawdown": -0.11220171465631024,
+        "oos_max_drawdown": -0.052422769764630006
+       }
+      ]
+     }
+    }
+   },
+   "thresholds": {
+    "pbo": {
+     "green": 0.2,
+     "yellow": 0.4
+    },
+    "dsr": {
+     "green": 0.95,
+     "yellow": 0.5
+    },
+    "decay_ratio": {
+     "green": 0.7,
+     "yellow": 0.4
+    }
+   },
+   "winner_params": {
+    "factor": "value",
+    "lookback_weeks": 104,
+    "skip_weeks": 52,
+    "holding_weeks": 4,
+    "n_quantiles": 3,
+    "long_only": true,
+    "cost_bps": 25.0,
+    "direction": "value",
+    "value_proxy": "long_horizon_reversal"
+   },
+   "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+   "num_trials": 256,
+   "winner_sharpe_annualized": 0.7696282849880586
+  },
+  "view": {
+   "verdict": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "driven_by_title": "Deflated Sharpe Ratio",
+    "text": "FAIL: worst check is dsr — DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran."
+   },
+   "alerts": [
+    "Warnings — read the verdict with care."
+   ],
+   "cards": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "grade": "red",
+     "style": "red",
+     "word": "FAIL",
+     "icon": "🔴",
+     "color": "#c62828",
+     "value_text": "0.01",
+     "verdict": "DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran.",
+     "warnings": [
+      "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     ],
+     "sub_line": "256 trials tested",
+     "is_driver": true,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.95 · yellow ≥ 0.50 · red < 0.50"
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "grade": "red",
+     "style": "unknown",
+     "word": "Strategies indistinguishable",
+     "icon": "⚪",
+     "color": "#757575",
+     "value_text": "0.49",
+     "verdict": "PBO = 0.49 — no differentiation: the in-sample ranking is noise. The candidate set does not contain meaningfully different strategies (or none of them has an edge); this is not evidence of overfitting per se.",
+     "warnings": [
+      "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     ],
+     "sub_line": "12870 splits, 256 strategies",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green < 0.20 · yellow ≤ 0.40 · red > 0.40"
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "grade": "yellow",
+     "style": "yellow",
+     "word": "WARN",
+     "icon": "🟡",
+     "color": "#f9a825",
+     "value_text": "0.63",
+     "verdict": "Decay ratio = 0.63 — out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+     "warnings": [],
+     "sub_line": "7 folds",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.70 · yellow ≥ 0.40 · red < 0.40"
+    }
+   ],
+   "live_notes": [
+    "256 of 256 configs logged.",
+    "DSR counts 256 trials in this tag. The log holds 357 trials in total (258 different settings), so 256 may understate how much was tried.",
+    "Data warnings and skipped-config warnings are not available in live mode, because the trial log does not store them. Seeing none here does not mean there were none."
+   ],
+   "context": [
+    {
+     "label": "Trials counted in DSR (raw N)",
+     "value": "256"
+    },
+    {
+     "label": "Effective N (independent bets)",
+     "value": "14"
+    },
+    {
+     "label": "Strategies compared in PBO",
+     "value": "256"
+    },
+    {
+     "label": "Walk-forward folds",
+     "value": "7"
+    },
+    {
+     "label": "Tag",
+     "value": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+    }
+   ],
+   "overview": {
+    "explainers": [
+     {
+      "title": "Deflated Sharpe Ratio",
+      "text": "The chance the winner's Sharpe is real after allowing for how many strategies were tried."
+     },
+     {
+      "title": "Probability of Backtest Overfitting",
+      "text": "How often the in-sample winner ranked in the bottom half of strategies on unseen data."
+     },
+     {
+      "title": "Walk-Forward Decay Ratio",
+      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+     }
+    ],
+    "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
+    "warnings_heading": "Warnings — read the verdict with care. (2)",
+    "warnings": [
+     {
+      "source": "Deflated Sharpe Ratio",
+      "text": "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     },
+     {
+      "source": "Probability of Backtest Overfitting",
+      "text": "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     }
+    ],
+    "no_warnings_text": null
+   },
+   "dsr": {
+    "why": "Why red: the winner's Sharpe (0.77 annualized) is below the luck-only bar (1.60 annualized), the best Sharpe you would expect from 256 trials with no skill at all.",
+    "lines": [
+     {
+      "text": "Raw N (256): DSR = 0.011",
+      "headline": true
+     },
+     {
+      "text": "Effective N (14): DSR = 0.283",
+      "headline": false
+     }
+    ],
+    "effective_n_caption": "14 independent bets after merging near-duplicate strategies",
+    "chart": {
+     "rows": [
+      {
+       "bar": "Winner's Sharpe",
+       "sharpe": 0.7696282849880586
+      },
+      {
+       "bar": "Luck-only bar (best of 256 no-skill trials)",
+       "sharpe": 1.599286754223274
+      }
+     ],
+     "unit": "annualized",
+     "gap": -0.8296584692352155,
+     "note": null
+    },
+    "gap_text": "Gap (winner minus luck-only bar): -0.830 annualized"
+   },
+   "pbo": {
+    "diagnosis": "no_differentiation",
+    "no_diff_text": "The strategies behave too alike for PBO to tell them apart. Treat this as no evidence, not as safe.",
+    "sentence": "In 6341 of 12870 splits the winner ranked in the bottom half of strategies on unseen data.",
+    "bins": [
+     {
+      "start": -4.0,
+      "end": -3.5,
+      "count": 1,
+      "worse": true
+     },
+     {
+      "start": -3.5,
+      "end": -3.0,
+      "count": 7,
+      "worse": true
+     },
+     {
+      "start": -3.0,
+      "end": -2.5,
+      "count": 54,
+      "worse": true
+     },
+     {
+      "start": -2.5,
+      "end": -2.0,
+      "count": 198,
+      "worse": true
+     },
+     {
+      "start": -2.0,
+      "end": -1.5,
+      "count": 530,
+      "worse": true
+     },
+     {
+      "start": -1.5,
+      "end": -1.0,
+      "count": 1333,
+      "worse": true
+     },
+     {
+      "start": -1.0,
+      "end": -0.5,
+      "count": 1936,
+      "worse": true
+     },
+     {
+      "start": -0.5,
+      "end": 0.0,
+      "count": 2282,
+      "worse": true
+     },
+     {
+      "start": 0.0,
+      "end": 0.5,
+      "count": 2052,
+      "worse": false
+     },
+     {
+      "start": 0.5,
+      "end": 1.0,
+      "count": 2002,
+      "worse": false
+     },
+     {
+      "start": 1.0,
+      "end": 1.5,
+      "count": 1429,
+      "worse": false
+     },
+     {
+      "start": 1.5,
+      "end": 2.0,
+      "count": 694,
+      "worse": false
+     },
+     {
+      "start": 2.0,
+      "end": 2.5,
+      "count": 259,
+      "worse": false
+     },
+     {
+      "start": 2.5,
+      "end": 3.0,
+      "count": 68,
+      "worse": false
+     },
+     {
+      "start": 3.0,
+      "end": 3.5,
+      "count": 22,
+      "worse": false
+     },
+     {
+      "start": 3.5,
+      "end": 4.0,
+      "count": 3,
+      "worse": false
+     }
+    ],
+    "bound_caption": "Highest possible value with 256 strategies is ln(256) = 5.55 (the in-sample winner is also best out of sample); lowest is -5.55."
+   },
+   "walk_forward": {
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "sharpe_unit": "annualized",
+    "folds": [
+     {
+      "Fold": 1,
+      "IS start": "2019-10-04",
+      "IS end": "2022-09-30",
+      "OOS start": "2022-10-07",
+      "OOS end": "2023-03-31",
+      "IS Sharpe (annualized)": 1.3390925796528186,
+      "OOS Sharpe (annualized)": 2.5342432355730837,
+      "IS max drawdown": -0.08382374665055325,
+      "OOS max drawdown": -0.01645077248961846
+     },
+     {
+      "Fold": 2,
+      "IS start": "2020-04-10",
+      "IS end": "2023-03-31",
+      "OOS start": "2023-04-07",
+      "OOS end": "2023-09-29",
+      "IS Sharpe (annualized)": 1.1775079452754325,
+      "OOS Sharpe (annualized)": -0.9106942064801894,
+      "IS max drawdown": -0.09941255937460891,
+      "OOS max drawdown": -0.06722432024937064
+     },
+     {
+      "Fold": 3,
+      "IS start": "2020-10-09",
+      "IS end": "2023-09-29",
+      "OOS start": "2023-10-06",
+      "OOS end": "2024-03-29",
+      "IS Sharpe (annualized)": 0.5214519200823693,
+      "OOS Sharpe (annualized)": 0.853473094434414,
+      "IS max drawdown": -0.0994125593746088,
+      "OOS max drawdown": -0.0834817926880026
+     },
+     {
+      "Fold": 4,
+      "IS start": "2021-04-09",
+      "IS end": "2024-03-29",
+      "OOS start": "2024-04-05",
+      "OOS end": "2024-09-27",
+      "IS Sharpe (annualized)": 0.3481572364393958,
+      "OOS Sharpe (annualized)": 0.2442245453453957,
+      "IS max drawdown": -0.09941255937460902,
+      "OOS max drawdown": -0.08224262460056786
+     },
+     {
+      "Fold": 5,
+      "IS start": "2021-10-08",
+      "IS end": "2024-09-27",
+      "OOS start": "2024-10-04",
+      "OOS end": "2025-03-28",
+      "IS Sharpe (annualized)": 0.3652443786621991,
+      "OOS Sharpe (annualized)": -0.2686148928997888,
+      "IS max drawdown": -0.09941255937460891,
+      "OOS max drawdown": -0.0619556695828426
+     },
+     {
+      "Fold": 6,
+      "IS start": "2022-04-08",
+      "IS end": "2025-03-28",
+      "OOS start": "2025-04-04",
+      "OOS end": "2025-10-03",
+      "IS Sharpe (annualized)": 0.2710669466250467,
+      "OOS Sharpe (annualized)": 0.27978577197186744,
+      "IS max drawdown": -0.11220171465631001,
+      "OOS max drawdown": -0.03818263991811577
+     },
+     {
+      "Fold": 7,
+      "IS start": "2022-10-07",
+      "IS end": "2025-10-03",
+      "OOS start": "2025-10-10",
+      "OOS end": "2026-04-03",
+      "IS Sharpe (annualized)": 0.4514134335192191,
+      "OOS Sharpe (annualized)": 0.10114447433706963,
+      "IS max drawdown": -0.11220171465631024,
+      "OOS max drawdown": -0.052422769764630006
+     }
+    ],
+    "chart": [
+     {
+      "fold": 1,
+      "window": "In-sample",
+      "sharpe": 1.3390925796528186
+     },
+     {
+      "fold": 1,
+      "window": "Out-of-sample",
+      "sharpe": 2.5342432355730837
+     },
+     {
+      "fold": 2,
+      "window": "In-sample",
+      "sharpe": 1.1775079452754325
+     },
+     {
+      "fold": 2,
+      "window": "Out-of-sample",
+      "sharpe": -0.9106942064801894
+     },
+     {
+      "fold": 3,
+      "window": "In-sample",
+      "sharpe": 0.5214519200823693
+     },
+     {
+      "fold": 3,
+      "window": "Out-of-sample",
+      "sharpe": 0.853473094434414
+     },
+     {
+      "fold": 4,
+      "window": "In-sample",
+      "sharpe": 0.3481572364393958
+     },
+     {
+      "fold": 4,
+      "window": "Out-of-sample",
+      "sharpe": 0.2442245453453957
+     },
+     {
+      "fold": 5,
+      "window": "In-sample",
+      "sharpe": 0.3652443786621991
+     },
+     {
+      "fold": 5,
+      "window": "Out-of-sample",
+      "sharpe": -0.2686148928997888
+     },
+     {
+      "fold": 6,
+      "window": "In-sample",
+      "sharpe": 0.2710669466250467
+     },
+     {
+      "fold": 6,
+      "window": "Out-of-sample",
+      "sharpe": 0.27978577197186744
+     },
+     {
+      "fold": 7,
+      "window": "In-sample",
+      "sharpe": 0.4514134335192191
+     },
+     {
+      "fold": 7,
+      "window": "Out-of-sample",
+      "sharpe": 0.10114447433706963
+     }
+    ]
+   },
+   "ledger": {
+    "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+    "message": null,
+    "choices": []
+   },
+   "footer": "These numbers are upper bounds. See [docs/LIMITATIONS.md](https://github.com/haiderhkhan/Backtest-Overfitting-Detector/blob/main/docs/LIMITATIONS.md)."
+  }
+ },
+ "missing_value": {
+  "source": "live",
+  "tag": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01",
+  "computed_at": "2026-10-04T15:30:00+05:00",
+  "notice": null,
+  "report": {
+   "overall": {
+    "grade": "unknown",
+    "label": "CAUTION",
+    "driven_by": "decay_ratio",
+    "verdict": "CAUTION: worst check is decay_ratio — Decay ratio not computed: the value is missing or NaN."
+   },
+   "metrics": {
+    "dsr": {
+     "value": 0.99,
+     "grade": "green",
+     "verdict": "DSR = 0.99 — 99% probability the Sharpe is real after correcting for trials tried.",
+     "warnings": [],
+     "details": {
+      "raw_sharpe": 0.1,
+      "expected_max_sr": 0.05,
+      "sharpe_std_error": 0.02,
+      "overfitting_gap": 0.05,
+      "num_trials": 256,
+      "num_trials_mode": "raw",
+      "num_trials_raw": 256,
+      "num_trials_effective": 14,
+      "dsr_raw_n": 0.99,
+      "dsr_effective_n": null,
+      "raw_sharpe_annualized": 0.7211102550927979,
+      "expected_max_sr_annualized": 0.36055512754639896
+     }
+    },
+    "pbo": {
+     "value": 0.05,
+     "grade": "green",
+     "verdict": "PBO = 0.05: low risk. In 5% of splits the in-sample winner ranked in the bottom half out of sample.",
+     "warnings": [],
+     "diagnosis": "ok",
+     "details": {
+      "num_combinations": 2,
+      "num_strategies": 16,
+      "lambdas": []
+     }
+    },
+    "decay_ratio": {
+     "value": null,
+     "grade": "unknown",
+     "verdict": "Decay ratio not computed: the value is missing or NaN.",
+     "warnings": [],
+     "details": {
+      "num_folds": 4,
+      "n_folds": 4,
+      "folds": []
+     }
+    }
+   },
+   "thresholds": {
+    "pbo": {
+     "green": 0.2,
+     "yellow": 0.4
+    },
+    "dsr": {
+     "green": 0.95,
+     "yellow": 0.5
+    },
+    "decay_ratio": {
+     "green": 0.7,
+     "yellow": 0.4
+    }
+   },
+   "tag": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01",
+   "num_trials": 256,
+   "winner_sharpe_annualized": 0.7211102550927979
+  },
+  "view": {
+   "verdict": {
+    "grade": "unknown",
+    "label": "CAUTION",
+    "driven_by": "decay_ratio",
+    "driven_by_title": "Walk-Forward Decay Ratio",
+    "text": "CAUTION: worst check is decay_ratio — Decay ratio not computed: the value is missing or NaN."
+   },
+   "alerts": [
+    "DSR trial count (256) and ledger count (96) disagree."
+   ],
+   "cards": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "grade": "green",
+     "style": "green",
+     "word": "PASS",
+     "icon": "🟢",
+     "color": "#2e7d32",
+     "value_text": "0.99",
+     "verdict": "DSR = 0.99 — 99% probability the Sharpe is real after correcting for trials tried.",
+     "warnings": [],
+     "sub_line": "256 trials tested",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.95 · yellow ≥ 0.50 · red < 0.50"
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "grade": "green",
+     "style": "green",
+     "word": "PASS",
+     "icon": "🟢",
+     "color": "#2e7d32",
+     "value_text": "0.05",
+     "verdict": "PBO = 0.05: low risk. In 5% of splits the in-sample winner ranked in the bottom half out of sample.",
+     "warnings": [],
+     "sub_line": "2 splits, 16 strategies",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green < 0.20 · yellow ≤ 0.40 · red > 0.40"
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "grade": "unknown",
+     "style": "unknown",
+     "word": "N/A",
+     "icon": "⚪",
+     "color": "#757575",
+     "value_text": "n/a",
+     "verdict": "Decay ratio not computed: the value is missing or NaN.",
+     "warnings": [],
+     "sub_line": "4 folds",
+     "is_driver": true,
+     "reason": "No number in the report (null or NaN), so there is no grade.",
+     "low_evidence": true,
+     "low_evidence_note": "Low evidence: fewer than 5 folds.",
+     "cutoffs": "green > 0.70 · yellow ≥ 0.40 · red < 0.40"
+    }
+   ],
+   "live_notes": [
+    "96 of 96 configs logged.",
+    "DSR counts 256 trials in this tag. The log holds 357 trials in total (258 different settings), so 256 may understate how much was tried.",
+    "Data warnings and skipped-config warnings are not available in live mode, because the trial log does not store them. Seeing none here does not mean there were none."
+   ],
+   "context": [
+    {
+     "label": "Trials counted in DSR (raw N)",
+     "value": "256"
+    },
+    {
+     "label": "Effective N (independent bets)",
+     "value": "14"
+    },
+    {
+     "label": "Strategies compared in PBO",
+     "value": "16"
+    },
+    {
+     "label": "Walk-forward folds",
+     "value": "4"
+    },
+    {
+     "label": "Tag",
+     "value": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01"
+    }
+   ],
+   "overview": {
+    "explainers": [
+     {
+      "title": "Deflated Sharpe Ratio",
+      "text": "The chance the winner's Sharpe is real after allowing for how many strategies were tried."
+     },
+     {
+      "title": "Probability of Backtest Overfitting",
+      "text": "How often the in-sample winner ranked in the bottom half of strategies on unseen data."
+     },
+     {
+      "title": "Walk-Forward Decay Ratio",
+      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+     }
+    ],
+    "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
+    "warnings_heading": null,
+    "warnings": [],
+    "no_warnings_text": "No warnings from the three checks. Data warnings and skipped-config warnings are not available in live mode, because the trial log does not store them. Seeing none here does not mean there were none."
+   },
+   "dsr": {
+    "why": null,
+    "lines": [
+     {
+      "text": "Raw N (256): DSR = 0.990",
+      "headline": true
+     },
+     {
+      "text": "Effective-N DSR could not be computed (14 independent bets found).",
+      "headline": false
+     }
+    ],
+    "effective_n_caption": "14 independent bets after merging near-duplicate strategies",
+    "chart": {
+     "rows": [
+      {
+       "bar": "Winner's Sharpe",
+       "sharpe": 0.7211102550927979
+      },
+      {
+       "bar": "Luck-only bar (best of 256 no-skill trials)",
+       "sharpe": 0.36055512754639896
+      }
+     ],
+     "unit": "annualized",
+     "gap": 0.36055512754639896,
+     "note": null
+    },
+    "gap_text": "Gap (winner minus luck-only bar): +0.361 annualized"
+   },
+   "pbo": {
+    "diagnosis": "ok",
+    "no_diff_text": null,
+    "sentence": "In 1 of 2 splits the winner ranked in the bottom half of strategies on unseen data.",
+    "bins": [
+     {
+      "start": -0.5,
+      "end": 0.0,
+      "count": 1,
+      "worse": true
+     },
+     {
+      "start": 0.0,
+      "end": 0.5,
+      "count": 0,
+      "worse": false
+     },
+     {
+      "start": 0.5,
+      "end": 1.0,
+      "count": 1,
+      "worse": false
+     }
+    ],
+    "bound_caption": "Highest possible value with 16 strategies is ln(16) = 2.77 (the in-sample winner is also best out of sample); lowest is -2.77."
+   },
+   "walk_forward": {
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "sharpe_unit": "annualized",
+    "folds": [],
+    "chart": []
+   },
+   "ledger": {
+    "tag": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01",
+    "message": null,
+    "choices": []
+   },
+   "footer": "These numbers are upper bounds. See [docs/LIMITATIONS.md](https://github.com/haiderhkhan/Backtest-Overfitting-Detector/blob/main/docs/LIMITATIONS.md)."
+  }
+ },
+ "saved": {
+  "source": "saved",
+  "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+  "computed_at": null,
+  "notice": "This is a saved example, not a live report. It was made earlier and ships with the project.",
+  "report": {
+   "overall": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "verdict": "FAIL: worst check is dsr — DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran."
+   },
+   "metrics": {
+    "dsr": {
+     "value": 0.01103503017820763,
+     "grade": "red",
+     "verdict": "DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran.",
+     "warnings": [
+      "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     ],
+     "details": {
+      "raw_sharpe": 0.10672824017584066,
+      "expected_max_sr": 0.22178116909701498,
+      "sharpe_std_error": 0.050259890609567794,
+      "overfitting_gap": -0.11505292892117432,
+      "num_trials": 256,
+      "num_trials_mode": "raw",
+      "num_trials_raw": 256,
+      "num_trials_effective": 14,
+      "dsr_raw_n": 0.01103503017820763,
+      "dsr_effective_n": 0.28345062071428273,
+      "raw_sharpe_annualized": 0.7696282849880586,
+      "expected_max_sr_annualized": 1.599286754223274
+     }
+    },
+    "pbo": {
+     "value": 0.4926961926961927,
+     "grade": "red",
+     "verdict": "PBO = 0.49 — no differentiation: the in-sample ranking is noise. The candidate set does not contain meaningfully different strategies (or none of them has an edge); this is not evidence of overfitting per se.",
+     "warnings": [
+      "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     ],
+     "diagnosis": "no_differentiation",
+     "details": {
+      "num_combinations": 12870,
+      "num_strategies": 256,
+      "lambdas": []
+     }
+    },
+    "decay_ratio": {
+     "value": 0.6333490264822499,
+     "grade": "yellow",
+     "verdict": "Decay ratio = 0.63 — out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+     "warnings": [],
+     "details": {
+      "num_folds": 7,
+      "n_folds": 7,
+      "folds": [
+       {
+        "fold": 1,
+        "is_start": "2019-10-04",
+        "is_end": "2022-09-30",
+        "oos_start": "2022-10-07",
+        "oos_end": "2023-03-31",
+        "is_sharpe": 1.3390925796528186,
+        "oos_sharpe": 2.5342432355730837,
+        "is_max_drawdown": -0.08382374665055325,
+        "oos_max_drawdown": -0.01645077248961846
+       },
+       {
+        "fold": 2,
+        "is_start": "2020-04-10",
+        "is_end": "2023-03-31",
+        "oos_start": "2023-04-07",
+        "oos_end": "2023-09-29",
+        "is_sharpe": 1.1775079452754325,
+        "oos_sharpe": -0.9106942064801894,
+        "is_max_drawdown": -0.09941255937460891,
+        "oos_max_drawdown": -0.06722432024937064
+       },
+       {
+        "fold": 3,
+        "is_start": "2020-10-09",
+        "is_end": "2023-09-29",
+        "oos_start": "2023-10-06",
+        "oos_end": "2024-03-29",
+        "is_sharpe": 0.5214519200823693,
+        "oos_sharpe": 0.853473094434414,
+        "is_max_drawdown": -0.0994125593746088,
+        "oos_max_drawdown": -0.0834817926880026
+       },
+       {
+        "fold": 4,
+        "is_start": "2021-04-09",
+        "is_end": "2024-03-29",
+        "oos_start": "2024-04-05",
+        "oos_end": "2024-09-27",
+        "is_sharpe": 0.3481572364393958,
+        "oos_sharpe": 0.2442245453453957,
+        "is_max_drawdown": -0.09941255937460902,
+        "oos_max_drawdown": -0.08224262460056786
+       },
+       {
+        "fold": 5,
+        "is_start": "2021-10-08",
+        "is_end": "2024-09-27",
+        "oos_start": "2024-10-04",
+        "oos_end": "2025-03-28",
+        "is_sharpe": 0.3652443786621991,
+        "oos_sharpe": -0.2686148928997888,
+        "is_max_drawdown": -0.09941255937460891,
+        "oos_max_drawdown": -0.0619556695828426
+       },
+       {
+        "fold": 6,
+        "is_start": "2022-04-08",
+        "is_end": "2025-03-28",
+        "oos_start": "2025-04-04",
+        "oos_end": "2025-10-03",
+        "is_sharpe": 0.2710669466250467,
+        "oos_sharpe": 0.27978577197186744,
+        "is_max_drawdown": -0.11220171465631001,
+        "oos_max_drawdown": -0.03818263991811577
+       },
+       {
+        "fold": 7,
+        "is_start": "2022-10-07",
+        "is_end": "2025-10-03",
+        "oos_start": "2025-10-10",
+        "oos_end": "2026-04-03",
+        "is_sharpe": 0.4514134335192191,
+        "oos_sharpe": 0.10114447433706963,
+        "is_max_drawdown": -0.11220171465631024,
+        "oos_max_drawdown": -0.052422769764630006
+       }
+      ]
+     }
+    }
+   },
+   "thresholds": {
+    "pbo": {
+     "green": 0.2,
+     "yellow": 0.4
+    },
+    "dsr": {
+     "green": 0.95,
+     "yellow": 0.5
+    },
+    "decay_ratio": {
+     "green": 0.7,
+     "yellow": 0.4
+    }
+   },
+   "data_warnings": [
+    "ABL: stale price run of 8 days (illiquid / not trading)",
+    "MEBL: stale price run of 7 days (illiquid / not trading)",
+    "ILP: listing/data starts 2019-04-05, 928 days after universe start",
+    "12 holiday-shortened weeks (< 3 trading days)"
+   ],
+   "sweep_warnings": [],
+   "winner_params": {
+    "factor": "value",
+    "lookback_weeks": 104,
+    "skip_weeks": 52,
+    "holding_weeks": 4,
+    "n_quantiles": 3,
+    "long_only": true,
+    "cost_bps": 25.0,
+    "direction": "value",
+    "value_proxy": "long_horizon_reversal"
+   },
+   "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+  },
+  "view": {
+   "verdict": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "driven_by_title": "Deflated Sharpe Ratio",
+    "text": "FAIL: worst check is dsr — DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran."
+   },
+   "alerts": [
+    "Warnings — read the verdict with care. 4 data warnings, see Overview."
+   ],
+   "cards": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "grade": "red",
+     "style": "red",
+     "word": "FAIL",
+     "icon": "🔴",
+     "color": "#c62828",
+     "value_text": "0.01",
+     "verdict": "DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran.",
+     "warnings": [
+      "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     ],
+     "sub_line": "256 trials tested",
+     "is_driver": true,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.95 · yellow ≥ 0.50 · red < 0.50"
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "grade": "red",
+     "style": "unknown",
+     "word": "Strategies indistinguishable",
+     "icon": "⚪",
+     "color": "#757575",
+     "value_text": "0.49",
+     "verdict": "PBO = 0.49 — no differentiation: the in-sample ranking is noise. The candidate set does not contain meaningfully different strategies (or none of them has an edge); this is not evidence of overfitting per se.",
+     "warnings": [
+      "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     ],
+     "sub_line": "12870 splits, 256 strategies",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green < 0.20 · yellow ≤ 0.40 · red > 0.40"
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "grade": "yellow",
+     "style": "yellow",
+     "word": "WARN",
+     "icon": "🟡",
+     "color": "#f9a825",
+     "value_text": "0.63",
+     "verdict": "Decay ratio = 0.63 — out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+     "warnings": [],
+     "sub_line": "7 folds",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.70 · yellow ≥ 0.40 · red < 0.40"
+    }
+   ],
+   "live_notes": [],
+   "context": [
+    {
+     "label": "Trials counted in DSR (raw N)",
+     "value": "256"
+    },
+    {
+     "label": "Effective N (independent bets)",
+     "value": "14"
+    },
+    {
+     "label": "Strategies compared in PBO",
+     "value": "256"
+    },
+    {
+     "label": "Walk-forward folds",
+     "value": "7"
+    },
+    {
+     "label": "Tag",
+     "value": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+    }
+   ],
+   "overview": {
+    "explainers": [
+     {
+      "title": "Deflated Sharpe Ratio",
+      "text": "The chance the winner's Sharpe is real after allowing for how many strategies were tried."
+     },
+     {
+      "title": "Probability of Backtest Overfitting",
+      "text": "How often the in-sample winner ranked in the bottom half of strategies on unseen data."
+     },
+     {
+      "title": "Walk-Forward Decay Ratio",
+      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+     }
+    ],
+    "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
+    "warnings_heading": "Warnings — read the verdict with care. (6)",
+    "warnings": [
+     {
+      "source": "Deflated Sharpe Ratio",
+      "text": "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     },
+     {
+      "source": "Probability of Backtest Overfitting",
+      "text": "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     },
+     {
+      "source": "Data",
+      "text": "ABL: stale price run of 8 days (illiquid / not trading)"
+     },
+     {
+      "source": "Data",
+      "text": "MEBL: stale price run of 7 days (illiquid / not trading)"
+     },
+     {
+      "source": "Data",
+      "text": "ILP: listing/data starts 2019-04-05, 928 days after universe start"
+     },
+     {
+      "source": "Data",
+      "text": "12 holiday-shortened weeks (< 3 trading days)"
+     }
+    ],
+    "no_warnings_text": null
+   },
+   "dsr": {
+    "why": "Why red: the winner's Sharpe (0.77 annualized) is below the luck-only bar (1.60 annualized), the best Sharpe you would expect from 256 trials with no skill at all.",
+    "lines": [
+     {
+      "text": "Raw N (256): DSR = 0.011",
+      "headline": true
+     },
+     {
+      "text": "Effective N (14): DSR = 0.283",
+      "headline": false
+     }
+    ],
+    "effective_n_caption": "14 independent bets after merging near-duplicate strategies",
+    "chart": {
+     "rows": [
+      {
+       "bar": "Winner's Sharpe",
+       "sharpe": 0.7696282849880586
+      },
+      {
+       "bar": "Luck-only bar (best of 256 no-skill trials)",
+       "sharpe": 1.599286754223274
+      }
+     ],
+     "unit": "annualized",
+     "gap": -0.8296584692352155,
+     "note": null
+    },
+    "gap_text": "Gap (winner minus luck-only bar): -0.830 annualized"
+   },
+   "pbo": {
+    "diagnosis": "no_differentiation",
+    "no_diff_text": "The strategies behave too alike for PBO to tell them apart. Treat this as no evidence, not as safe.",
+    "sentence": "In 6341 of 12870 splits the winner ranked in the bottom half of strategies on unseen data.",
+    "bins": [
+     {
+      "start": -4.0,
+      "end": -3.5,
+      "count": 1,
+      "worse": true
+     },
+     {
+      "start": -3.5,
+      "end": -3.0,
+      "count": 7,
+      "worse": true
+     },
+     {
+      "start": -3.0,
+      "end": -2.5,
+      "count": 54,
+      "worse": true
+     },
+     {
+      "start": -2.5,
+      "end": -2.0,
+      "count": 198,
+      "worse": true
+     },
+     {
+      "start": -2.0,
+      "end": -1.5,
+      "count": 530,
+      "worse": true
+     },
+     {
+      "start": -1.5,
+      "end": -1.0,
+      "count": 1333,
+      "worse": true
+     },
+     {
+      "start": -1.0,
+      "end": -0.5,
+      "count": 1936,
+      "worse": true
+     },
+     {
+      "start": -0.5,
+      "end": 0.0,
+      "count": 2282,
+      "worse": true
+     },
+     {
+      "start": 0.0,
+      "end": 0.5,
+      "count": 2052,
+      "worse": false
+     },
+     {
+      "start": 0.5,
+      "end": 1.0,
+      "count": 2002,
+      "worse": false
+     },
+     {
+      "start": 1.0,
+      "end": 1.5,
+      "count": 1429,
+      "worse": false
+     },
+     {
+      "start": 1.5,
+      "end": 2.0,
+      "count": 694,
+      "worse": false
+     },
+     {
+      "start": 2.0,
+      "end": 2.5,
+      "count": 259,
+      "worse": false
+     },
+     {
+      "start": 2.5,
+      "end": 3.0,
+      "count": 68,
+      "worse": false
+     },
+     {
+      "start": 3.0,
+      "end": 3.5,
+      "count": 22,
+      "worse": false
+     },
+     {
+      "start": 3.5,
+      "end": 4.0,
+      "count": 3,
+      "worse": false
+     }
+    ],
+    "bound_caption": "Highest possible value with 256 strategies is ln(256) = 5.55 (the in-sample winner is also best out of sample); lowest is -5.55."
+   },
+   "walk_forward": {
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "sharpe_unit": "annualized",
+    "folds": [
+     {
+      "Fold": 1,
+      "IS start": "2019-10-04",
+      "IS end": "2022-09-30",
+      "OOS start": "2022-10-07",
+      "OOS end": "2023-03-31",
+      "IS Sharpe (annualized)": 1.3390925796528186,
+      "OOS Sharpe (annualized)": 2.5342432355730837,
+      "IS max drawdown": -0.08382374665055325,
+      "OOS max drawdown": -0.01645077248961846
+     },
+     {
+      "Fold": 2,
+      "IS start": "2020-04-10",
+      "IS end": "2023-03-31",
+      "OOS start": "2023-04-07",
+      "OOS end": "2023-09-29",
+      "IS Sharpe (annualized)": 1.1775079452754325,
+      "OOS Sharpe (annualized)": -0.9106942064801894,
+      "IS max drawdown": -0.09941255937460891,
+      "OOS max drawdown": -0.06722432024937064
+     },
+     {
+      "Fold": 3,
+      "IS start": "2020-10-09",
+      "IS end": "2023-09-29",
+      "OOS start": "2023-10-06",
+      "OOS end": "2024-03-29",
+      "IS Sharpe (annualized)": 0.5214519200823693,
+      "OOS Sharpe (annualized)": 0.853473094434414,
+      "IS max drawdown": -0.0994125593746088,
+      "OOS max drawdown": -0.0834817926880026
+     },
+     {
+      "Fold": 4,
+      "IS start": "2021-04-09",
+      "IS end": "2024-03-29",
+      "OOS start": "2024-04-05",
+      "OOS end": "2024-09-27",
+      "IS Sharpe (annualized)": 0.3481572364393958,
+      "OOS Sharpe (annualized)": 0.2442245453453957,
+      "IS max drawdown": -0.09941255937460902,
+      "OOS max drawdown": -0.08224262460056786
+     },
+     {
+      "Fold": 5,
+      "IS start": "2021-10-08",
+      "IS end": "2024-09-27",
+      "OOS start": "2024-10-04",
+      "OOS end": "2025-03-28",
+      "IS Sharpe (annualized)": 0.3652443786621991,
+      "OOS Sharpe (annualized)": -0.2686148928997888,
+      "IS max drawdown": -0.09941255937460891,
+      "OOS max drawdown": -0.0619556695828426
+     },
+     {
+      "Fold": 6,
+      "IS start": "2022-04-08",
+      "IS end": "2025-03-28",
+      "OOS start": "2025-04-04",
+      "OOS end": "2025-10-03",
+      "IS Sharpe (annualized)": 0.2710669466250467,
+      "OOS Sharpe (annualized)": 0.27978577197186744,
+      "IS max drawdown": -0.11220171465631001,
+      "OOS max drawdown": -0.03818263991811577
+     },
+     {
+      "Fold": 7,
+      "IS start": "2022-10-07",
+      "IS end": "2025-10-03",
+      "OOS start": "2025-10-10",
+      "OOS end": "2026-04-03",
+      "IS Sharpe (annualized)": 0.4514134335192191,
+      "OOS Sharpe (annualized)": 0.10114447433706963,
+      "IS max drawdown": -0.11220171465631024,
+      "OOS max drawdown": -0.052422769764630006
+     }
+    ],
+    "chart": [
+     {
+      "fold": 1,
+      "window": "In-sample",
+      "sharpe": 1.3390925796528186
+     },
+     {
+      "fold": 1,
+      "window": "Out-of-sample",
+      "sharpe": 2.5342432355730837
+     },
+     {
+      "fold": 2,
+      "window": "In-sample",
+      "sharpe": 1.1775079452754325
+     },
+     {
+      "fold": 2,
+      "window": "Out-of-sample",
+      "sharpe": -0.9106942064801894
+     },
+     {
+      "fold": 3,
+      "window": "In-sample",
+      "sharpe": 0.5214519200823693
+     },
+     {
+      "fold": 3,
+      "window": "Out-of-sample",
+      "sharpe": 0.853473094434414
+     },
+     {
+      "fold": 4,
+      "window": "In-sample",
+      "sharpe": 0.3481572364393958
+     },
+     {
+      "fold": 4,
+      "window": "Out-of-sample",
+      "sharpe": 0.2442245453453957
+     },
+     {
+      "fold": 5,
+      "window": "In-sample",
+      "sharpe": 0.3652443786621991
+     },
+     {
+      "fold": 5,
+      "window": "Out-of-sample",
+      "sharpe": -0.2686148928997888
+     },
+     {
+      "fold": 6,
+      "window": "In-sample",
+      "sharpe": 0.2710669466250467
+     },
+     {
+      "fold": 6,
+      "window": "Out-of-sample",
+      "sharpe": 0.27978577197186744
+     },
+     {
+      "fold": 7,
+      "window": "In-sample",
+      "sharpe": 0.4514134335192191
+     },
+     {
+      "fold": 7,
+      "window": "Out-of-sample",
+      "sharpe": 0.10114447433706963
+     }
+    ]
+   },
+   "ledger": {
+    "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+    "message": null,
+    "choices": [
+     {
+      "tag": "psx_momentum_v3_kse100_liquid_starter_2026-10-04",
+      "trials": 5,
+      "banner": "This report was computed for tag psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03. You are viewing tag psx_momentum_v3_kse100_liquid_starter_2026-10-04."
+     },
+     {
+      "tag": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01",
+      "trials": 96,
+      "banner": "This report was computed for tag psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03. You are viewing tag psx_momentum_v4_value_kse100_liquid_starter_2026-09-01."
+     },
+     {
+      "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+      "trials": 256,
+      "banner": null
+     }
+    ]
+   },
+   "footer": "These numbers are upper bounds. See [docs/LIMITATIONS.md](https://github.com/haiderhkhan/Backtest-Overfitting-Detector/blob/main/docs/LIMITATIONS.md)."
+  }
+ },
+ "ledger": {
+  "tag": "psx_momentum_v3_kse100_liquid_starter_2026-10-04",
+  "trials_per_tag": [
+   {
+    "tag": "psx_momentum_v3_kse100_liquid_starter_2026-10-04",
+    "trials": 5
+   },
+   {
+    "tag": "psx_momentum_v4_value_kse100_liquid_starter_2026-09-01",
+    "trials": 96
+   },
+   {
+    "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+    "trials": 256
+   }
+  ],
+  "notes": [
+   "1 trials use a price-reversal proxy for 'value', not real fundamentals.",
+   "1 trials have unreadable params (see the params_error column)."
+  ],
+  "trials": [
+   {
+    "trial_id": "psx_momentum_v3_kse100_liquid_starter_2026-10-04-2",
+    "created_at": "2026-10-04T09:00:00+00:00",
+    "params": "{\"lookback_weeks\": 4, \"skip_weeks\": 0, \"holding_weeks\": 1, \"n_quantiles\": 3, \"long_only\": true, \"cost_bps\": 25.0, \"direction\": \"reversal\"}",
+    "sharpe_ratio": null,
+    "sharpe_basis": "annualized",
+    "annualized_return": 0.081,
+    "volatility": 0.142,
+    "max_drawdown": -0.213,
+    "num_observations": 517,
+    "start_date": "2016-10-07",
+    "end_date": "2026-09-18",
+    "proxy": "",
+    "params_error": null
+   },
+   {
+    "trial_id": "psx_momentum_v3_kse100_liquid_starter_2026-10-04-1",
+    "created_at": "2026-10-04T09:00:00+00:00",
+    "params": "{\"factor\": \"value\", \"value_proxy\": \"long_horizon_reversal\"}",
+    "sharpe_ratio": 1.23,
+    "sharpe_basis": "annualized",
+    "annualized_return": 0.081,
+    "volatility": 0.142,
+    "max_drawdown": -0.213,
+    "num_observations": 517,
+    "start_date": "2016-10-07",
+    "end_date": "2026-09-18",
+    "proxy": "price-reversal proxy",
+    "params_error": null
+   },
+   {
+    "trial_id": "psx_momentum_v3_kse100_liquid_starter_2026-10-04-4",
+    "created_at": "2026-10-04T09:00:00+00:00",
+    "params": "{\"lookback_weeks\": 4, \"skip_weeks\": 0, \"holding_weeks\": 1, \"n_quantiles\": 3, \"long_only\": true, \"cost_bps\": 50.0, \"direction\": \"momentum\"}",
+    "sharpe_ratio": 0.9,
+    "sharpe_basis": "annualized",
+    "annualized_return": 0.081,
+    "volatility": 0.142,
+    "max_drawdown": -0.213,
+    "num_observations": 517,
+    "start_date": "2016-10-07",
+    "end_date": "2026-09-18",
+    "proxy": "",
+    "params_error": null
+   },
+   {
+    "trial_id": "psx_momentum_v3_kse100_liquid_starter_2026-10-04-0",
+    "created_at": "2026-10-04T09:00:00+00:00",
+    "params": "{\"lookback_weeks\": 4, \"skip_weeks\": 0, \"holding_weeks\": 1, \"n_quantiles\": 3, \"long_only\": true, \"cost_bps\": 25.0, \"direction\": \"momentum\"}",
+    "sharpe_ratio": 0.41,
+    "sharpe_basis": "annualized",
+    "annualized_return": 0.081,
+    "volatility": 0.142,
+    "max_drawdown": -0.213,
+    "num_observations": 517,
+    "start_date": "2016-10-07",
+    "end_date": "2026-09-18",
+    "proxy": "",
+    "params_error": null
+   },
+   {
+    "trial_id": "psx_momentum_v3_kse100_liquid_starter_2026-10-04-3",
+    "created_at": "2026-10-04T09:00:00+00:00",
+    "params": "{broken",
+    "sharpe_ratio": -0.87,
+    "sharpe_basis": "annualized",
+    "annualized_return": 0.081,
+    "volatility": 0.142,
+    "max_drawdown": -0.213,
+    "num_observations": 517,
+    "start_date": "2016-10-07",
+    "end_date": "2026-09-18",
+    "proxy": "",
+    "params_error": "unreadable params JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+   }
+  ]
+ },
+ "sources_no_db": {
+  "db_readable": false,
+  "live_problem": "No trial database was found at trials.db.",
+  "tags": [],
+  "hidden_tags_line": null,
+  "default": {
+   "source": "saved",
+   "tag": null
+  }
+ },
+ "saved_no_db": {
+  "source": "saved",
+  "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03",
+  "computed_at": null,
+  "notice": "This is a saved example, not a live report. It was made earlier and ships with the project. There is no live report right now: No trial database was found at trials.db.",
+  "report": {
+   "overall": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "verdict": "FAIL: worst check is dsr — DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran."
+   },
+   "metrics": {
+    "dsr": {
+     "value": 0.01103503017820763,
+     "grade": "red",
+     "verdict": "DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran.",
+     "warnings": [
+      "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     ],
+     "details": {
+      "raw_sharpe": 0.10672824017584066,
+      "expected_max_sr": 0.22178116909701498,
+      "sharpe_std_error": 0.050259890609567794,
+      "overfitting_gap": -0.11505292892117432,
+      "num_trials": 256,
+      "num_trials_mode": "raw",
+      "num_trials_raw": 256,
+      "num_trials_effective": 14,
+      "dsr_raw_n": 0.01103503017820763,
+      "dsr_effective_n": 0.28345062071428273,
+      "raw_sharpe_annualized": 0.7696282849880586,
+      "expected_max_sr_annualized": 1.599286754223274
+     }
+    },
+    "pbo": {
+     "value": 0.4926961926961927,
+     "grade": "red",
+     "verdict": "PBO = 0.49 — no differentiation: the in-sample ranking is noise. The candidate set does not contain meaningfully different strategies (or none of them has an edge); this is not evidence of overfitting per se.",
+     "warnings": [
+      "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     ],
+     "diagnosis": "no_differentiation",
+     "details": {
+      "num_combinations": 12870,
+      "num_strategies": 256,
+      "lambdas": []
+     }
+    },
+    "decay_ratio": {
+     "value": 0.6333490264822499,
+     "grade": "yellow",
+     "verdict": "Decay ratio = 0.63 — out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+     "warnings": [],
+     "details": {
+      "num_folds": 7,
+      "n_folds": 7,
+      "folds": [
+       {
+        "fold": 1,
+        "is_start": "2019-10-04",
+        "is_end": "2022-09-30",
+        "oos_start": "2022-10-07",
+        "oos_end": "2023-03-31",
+        "is_sharpe": 1.3390925796528186,
+        "oos_sharpe": 2.5342432355730837,
+        "is_max_drawdown": -0.08382374665055325,
+        "oos_max_drawdown": -0.01645077248961846
+       },
+       {
+        "fold": 2,
+        "is_start": "2020-04-10",
+        "is_end": "2023-03-31",
+        "oos_start": "2023-04-07",
+        "oos_end": "2023-09-29",
+        "is_sharpe": 1.1775079452754325,
+        "oos_sharpe": -0.9106942064801894,
+        "is_max_drawdown": -0.09941255937460891,
+        "oos_max_drawdown": -0.06722432024937064
+       },
+       {
+        "fold": 3,
+        "is_start": "2020-10-09",
+        "is_end": "2023-09-29",
+        "oos_start": "2023-10-06",
+        "oos_end": "2024-03-29",
+        "is_sharpe": 0.5214519200823693,
+        "oos_sharpe": 0.853473094434414,
+        "is_max_drawdown": -0.0994125593746088,
+        "oos_max_drawdown": -0.0834817926880026
+       },
+       {
+        "fold": 4,
+        "is_start": "2021-04-09",
+        "is_end": "2024-03-29",
+        "oos_start": "2024-04-05",
+        "oos_end": "2024-09-27",
+        "is_sharpe": 0.3481572364393958,
+        "oos_sharpe": 0.2442245453453957,
+        "is_max_drawdown": -0.09941255937460902,
+        "oos_max_drawdown": -0.08224262460056786
+       },
+       {
+        "fold": 5,
+        "is_start": "2021-10-08",
+        "is_end": "2024-09-27",
+        "oos_start": "2024-10-04",
+        "oos_end": "2025-03-28",
+        "is_sharpe": 0.3652443786621991,
+        "oos_sharpe": -0.2686148928997888,
+        "is_max_drawdown": -0.09941255937460891,
+        "oos_max_drawdown": -0.0619556695828426
+       },
+       {
+        "fold": 6,
+        "is_start": "2022-04-08",
+        "is_end": "2025-03-28",
+        "oos_start": "2025-04-04",
+        "oos_end": "2025-10-03",
+        "is_sharpe": 0.2710669466250467,
+        "oos_sharpe": 0.27978577197186744,
+        "is_max_drawdown": -0.11220171465631001,
+        "oos_max_drawdown": -0.03818263991811577
+       },
+       {
+        "fold": 7,
+        "is_start": "2022-10-07",
+        "is_end": "2025-10-03",
+        "oos_start": "2025-10-10",
+        "oos_end": "2026-04-03",
+        "is_sharpe": 0.4514134335192191,
+        "oos_sharpe": 0.10114447433706963,
+        "is_max_drawdown": -0.11220171465631024,
+        "oos_max_drawdown": -0.052422769764630006
+       }
+      ]
+     }
+    }
+   },
+   "thresholds": {
+    "pbo": {
+     "green": 0.2,
+     "yellow": 0.4
+    },
+    "dsr": {
+     "green": 0.95,
+     "yellow": 0.5
+    },
+    "decay_ratio": {
+     "green": 0.7,
+     "yellow": 0.4
+    }
+   },
+   "data_warnings": [
+    "ABL: stale price run of 8 days (illiquid / not trading)",
+    "MEBL: stale price run of 7 days (illiquid / not trading)",
+    "ILP: listing/data starts 2019-04-05, 928 days after universe start",
+    "12 holiday-shortened weeks (< 3 trading days)"
+   ],
+   "sweep_warnings": [],
+   "winner_params": {
+    "factor": "value",
+    "lookback_weeks": 104,
+    "skip_weeks": 52,
+    "holding_weeks": 4,
+    "n_quantiles": 3,
+    "long_only": true,
+    "cost_bps": 25.0,
+    "direction": "value",
+    "value_proxy": "long_horizon_reversal"
+   },
+   "tag": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+  },
+  "view": {
+   "verdict": {
+    "grade": "red",
+    "label": "FAIL",
+    "driven_by": "dsr",
+    "driven_by_title": "Deflated Sharpe Ratio",
+    "text": "FAIL: worst check is dsr — DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran."
+   },
+   "alerts": [
+    "Warnings — read the verdict with care. 4 data warnings, see Overview."
+   ],
+   "cards": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "grade": "red",
+     "style": "red",
+     "word": "FAIL",
+     "icon": "🔴",
+     "color": "#c62828",
+     "value_text": "0.01",
+     "verdict": "DSR = 0.01 — 1%: the Sharpe is no better than the luckiest of the trials you ran.",
+     "warnings": [
+      "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     ],
+     "sub_line": "256 trials tested",
+     "is_driver": true,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.95 · yellow ≥ 0.50 · red < 0.50"
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "grade": "red",
+     "style": "unknown",
+     "word": "Strategies indistinguishable",
+     "icon": "⚪",
+     "color": "#757575",
+     "value_text": "0.49",
+     "verdict": "PBO = 0.49 — no differentiation: the in-sample ranking is noise. The candidate set does not contain meaningfully different strategies (or none of them has an edge); this is not evidence of overfitting per se.",
+     "warnings": [
+      "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     ],
+     "sub_line": "12870 splits, 256 strategies",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green < 0.20 · yellow ≤ 0.40 · red > 0.40"
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "grade": "yellow",
+     "style": "yellow",
+     "word": "WARN",
+     "icon": "🟡",
+     "color": "#f9a825",
+     "value_text": "0.63",
+     "verdict": "Decay ratio = 0.63 — out-of-sample keeps only 63% of in-sample Sharpe; noticeable decay.",
+     "warnings": [],
+     "sub_line": "7 folds",
+     "is_driver": false,
+     "reason": null,
+     "low_evidence": false,
+     "low_evidence_note": null,
+     "cutoffs": "green > 0.70 · yellow ≥ 0.40 · red < 0.40"
+    }
+   ],
+   "live_notes": [],
+   "context": [
+    {
+     "label": "Trials counted in DSR (raw N)",
+     "value": "256"
+    },
+    {
+     "label": "Effective N (independent bets)",
+     "value": "14"
+    },
+    {
+     "label": "Strategies compared in PBO",
+     "value": "256"
+    },
+    {
+     "label": "Walk-forward folds",
+     "value": "7"
+    },
+    {
+     "label": "Tag",
+     "value": "psx_momentum_v5_combo_kse100_liquid_starter_2026-10-03"
+    }
+   ],
+   "overview": {
+    "explainers": [
+     {
+      "title": "Deflated Sharpe Ratio",
+      "text": "The chance the winner's Sharpe is real after allowing for how many strategies were tried."
+     },
+     {
+      "title": "Probability of Backtest Overfitting",
+      "text": "How often the in-sample winner ranked in the bottom half of strategies on unseen data."
+     },
+     {
+      "title": "Walk-Forward Decay Ratio",
+      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+     }
+    ],
+    "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
+    "warnings_heading": "Warnings — read the verdict with care. (6)",
+    "warnings": [
+     {
+      "source": "Deflated Sharpe Ratio",
+      "text": "dropped 205 dates with non-finite returns before computing effective N (312 of 517 dates used)"
+     },
+     {
+      "source": "Probability of Backtest Overfitting",
+      "text": "aligned to common window 2020-10-02 to 2026-09-18: cut 205 of 517 weeks (look-back warm-up / early end); PBO uses 312 weeks"
+     },
+     {
+      "source": "Data",
+      "text": "ABL: stale price run of 8 days (illiquid / not trading)"
+     },
+     {
+      "source": "Data",
+      "text": "MEBL: stale price run of 7 days (illiquid / not trading)"
+     },
+     {
+      "source": "Data",
+      "text": "ILP: listing/data starts 2019-04-05, 928 days after universe start"
+     },
+     {
+      "source": "Data",
+      "text": "12 holiday-shortened weeks (< 3 trading days)"
+     }
+    ],
+    "no_warnings_text": null
+   },
+   "dsr": {
+    "why": "Why red: the winner's Sharpe (0.77 annualized) is below the luck-only bar (1.60 annualized), the best Sharpe you would expect from 256 trials with no skill at all.",
+    "lines": [
+     {
+      "text": "Raw N (256): DSR = 0.011",
+      "headline": true
+     },
+     {
+      "text": "Effective N (14): DSR = 0.283",
+      "headline": false
+     }
+    ],
+    "effective_n_caption": "14 independent bets after merging near-duplicate strategies",
+    "chart": {
+     "rows": [
+      {
+       "bar": "Winner's Sharpe",
+       "sharpe": 0.7696282849880586
+      },
+      {
+       "bar": "Luck-only bar (best of 256 no-skill trials)",
+       "sharpe": 1.599286754223274
+      }
+     ],
+     "unit": "annualized",
+     "gap": -0.8296584692352155,
+     "note": null
+    },
+    "gap_text": "Gap (winner minus luck-only bar): -0.830 annualized"
+   },
+   "pbo": {
+    "diagnosis": "no_differentiation",
+    "no_diff_text": "The strategies behave too alike for PBO to tell them apart. Treat this as no evidence, not as safe.",
+    "sentence": "In 6341 of 12870 splits the winner ranked in the bottom half of strategies on unseen data.",
+    "bins": [
+     {
+      "start": -4.0,
+      "end": -3.5,
+      "count": 1,
+      "worse": true
+     },
+     {
+      "start": -3.5,
+      "end": -3.0,
+      "count": 7,
+      "worse": true
+     },
+     {
+      "start": -3.0,
+      "end": -2.5,
+      "count": 54,
+      "worse": true
+     },
+     {
+      "start": -2.5,
+      "end": -2.0,
+      "count": 198,
+      "worse": true
+     },
+     {
+      "start": -2.0,
+      "end": -1.5,
+      "count": 530,
+      "worse": true
+     },
+     {
+      "start": -1.5,
+      "end": -1.0,
+      "count": 1333,
+      "worse": true
+     },
+     {
+      "start": -1.0,
+      "end": -0.5,
+      "count": 1936,
+      "worse": true
+     },
+     {
+      "start": -0.5,
+      "end": 0.0,
+      "count": 2282,
+      "worse": true
+     },
+     {
+      "start": 0.0,
+      "end": 0.5,
+      "count": 2052,
+      "worse": false
+     },
+     {
+      "start": 0.5,
+      "end": 1.0,
+      "count": 2002,
+      "worse": false
+     },
+     {
+      "start": 1.0,
+      "end": 1.5,
+      "count": 1429,
+      "worse": false
+     },
+     {
+      "start": 1.5,
+      "end": 2.0,
+      "count": 694,
+      "worse": false
+     },
+     {
+      "start": 2.0,
+      "end": 2.5,
+      "count": 259,
+      "worse": false
+     },
+     {
+      "start": 2.5,
+      "end": 3.0,
+      "count": 68,
+      "worse": false
+     },
+     {
+      "start": 3.0,
+      "end": 3.5,
+      "count": 22,
+      "worse": false
+     },
+     {
+      "start": 3.5,
+      "end": 4.0,
+      "count": 3,
+      "worse": false
+     }
+    ],
+    "bound_caption": "Highest possible value with 256 strategies is ln(256) = 5.55 (the in-sample winner is also best out of sample); lowest is -5.55."
+   },
+   "walk_forward": {
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "sharpe_unit": "annualized",
+    "folds": [
+     {
+      "Fold": 1,
+      "IS start": "2019-10-04",
+      "IS end": "2022-09-30",
+      "OOS start": "2022-10-07",
+      "OOS end": "2023-03-31",
+      "IS Sharpe (annualized)": 1.3390925796528186,
+      "OOS Sharpe (annualized)": 2.5342432355730837,
+      "IS max drawdown": -0.08382374665055325,
+      "OOS max drawdown": -0.01645077248961846
+     },
+     {
+      "Fold": 2,
+      "IS start": "2020-04-10",
+      "IS end": "2023-03-31",
+      "OOS start": "2023-04-07",
+      "OOS end": "2023-09-29",
+      "IS Sharpe (annualized)": 1.1775079452754325,
+      "OOS Sharpe (annualized)": -0.9106942064801894,
+      "IS max drawdown": -0.09941255937460891,
+      "OOS max drawdown": -0.06722432024937064
+     },
+     {
+      "Fold": 3,
+      "IS start": "2020-10-09",
+      "IS end": "2023-09-29",
+      "OOS start": "2023-10-06",
+      "OOS end": "2024-03-29",
+      "IS Sharpe (annualized)": 0.5214519200823693,
+      "OOS Sharpe (annualized)": 0.853473094434414,
+      "IS max drawdown": -0.0994125593746088,
+      "OOS max drawdown": -0.0834817926880026
+     },
+     {
+      "Fold": 4,
+      "IS start": "2021-04-09",
+      "IS end": "2024-03-29",
+      "OOS start": "2024-04-05",
+      "OOS end": "2024-09-27",
+      "IS Sharpe (annualized)": 0.3481572364393958,
+      "OOS Sharpe (annualized)": 0.2442245453453957,
+      "IS max drawdown": -0.09941255937460902,
+      "OOS max drawdown": -0.08224262460056786
+     },
+     {
+      "Fold": 5,
+      "IS start": "2021-10-08",
+      "IS end": "2024-09-27",
+      "OOS start": "2024-10-04",
+      "OOS end": "2025-03-28",
+      "IS Sharpe (annualized)": 0.3652443786621991,
+      "OOS Sharpe (annualized)": -0.2686148928997888,
+      "IS max drawdown": -0.09941255937460891,
+      "OOS max drawdown": -0.0619556695828426
+     },
+     {
+      "Fold": 6,
+      "IS start": "2022-04-08",
+      "IS end": "2025-03-28",
+      "OOS start": "2025-04-04",
+      "OOS end": "2025-10-03",
+      "IS Sharpe (annualized)": 0.2710669466250467,
+      "OOS Sharpe (annualized)": 0.27978577197186744,
+      "IS max drawdown": -0.11220171465631001,
+      "OOS max drawdown": -0.03818263991811577
+     },
+     {
+      "Fold": 7,
+      "IS start": "2022-10-07",
+      "IS end": "2025-10-03",
+      "OOS start": "2025-10-10",
+      "OOS end": "2026-04-03",
+      "IS Sharpe (annualized)": 0.4514134335192191,
+      "OOS Sharpe (annualized)": 0.10114447433706963,
+      "IS max drawdown": -0.11220171465631024,
+      "OOS max drawdown": -0.052422769764630006
+     }
+    ],
+    "chart": [
+     {
+      "fold": 1,
+      "window": "In-sample",
+      "sharpe": 1.3390925796528186
+     },
+     {
+      "fold": 1,
+      "window": "Out-of-sample",
+      "sharpe": 2.5342432355730837
+     },
+     {
+      "fold": 2,
+      "window": "In-sample",
+      "sharpe": 1.1775079452754325
+     },
+     {
+      "fold": 2,
+      "window": "Out-of-sample",
+      "sharpe": -0.9106942064801894
+     },
+     {
+      "fold": 3,
+      "window": "In-sample",
+      "sharpe": 0.5214519200823693
+     },
+     {
+      "fold": 3,
+      "window": "Out-of-sample",
+      "sharpe": 0.853473094434414
+     },
+     {
+      "fold": 4,
+      "window": "In-sample",
+      "sharpe": 0.3481572364393958
+     },
+     {
+      "fold": 4,
+      "window": "Out-of-sample",
+      "sharpe": 0.2442245453453957
+     },
+     {
+      "fold": 5,
+      "window": "In-sample",
+      "sharpe": 0.3652443786621991
+     },
+     {
+      "fold": 5,
+      "window": "Out-of-sample",
+      "sharpe": -0.2686148928997888
+     },
+     {
+      "fold": 6,
+      "window": "In-sample",
+      "sharpe": 0.2710669466250467
+     },
+     {
+      "fold": 6,
+      "window": "Out-of-sample",
+      "sharpe": 0.27978577197186744
+     },
+     {
+      "fold": 7,
+      "window": "In-sample",
+      "sharpe": 0.4514134335192191
+     },
+     {
+      "fold": 7,
+      "window": "Out-of-sample",
+      "sharpe": 0.10114447433706963
+     }
+    ]
+   },
+   "ledger": {
+    "tag": null,
+    "message": "No trial database to show.",
+    "choices": []
+   },
+   "footer": "These numbers are upper bounds. See [docs/LIMITATIONS.md](https://github.com/haiderhkhan/Backtest-Overfitting-Detector/blob/main/docs/LIMITATIONS.md)."
+  }
+ }
+}
