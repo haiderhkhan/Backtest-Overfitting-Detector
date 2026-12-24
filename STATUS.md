@@ -85,7 +85,10 @@ Reading the five together:
 - **v3's PBO of 0.55 is diagnosed as "no differentiation"**: the momentum
   candidates are all the same bet, so the in-sample ranking carries no
   information. That is a different problem from v4's PBO of 0.63, where
-  the in-sample value winner does WORSE out of sample more often than not.
+  the in-sample winner lands in the bottom half on unseen data in 63% of
+  splits: worse than a coin flip.
+- **A low PBO is not a pass.** v2 has the best PBO (0.12, green) and v1 is
+  yellow (0.37), yet both still fail on DSR.
 - **v5 mixes both factors in one set**, the kind of comparison PBO is meant
   for. Effective N rises to 14, but PBO is 0.49: the in-sample winner lands
   in the bottom half on unseen data about half the time, a coin flip. The

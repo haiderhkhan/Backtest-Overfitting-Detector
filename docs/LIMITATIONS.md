@@ -25,7 +25,7 @@ Blunt list of why every result from `examples/real_psx_run.py` is an
 5. **Thin history vs walk-forward folds.** Ten years of weekly data with
    3-year train / 6-month test windows yields roughly 14 folds; shorter
    trial series (long lookbacks) yield fewer. The decay ratio is a noisy
-   average of noisy Sharpes. Warnings fire below 4 folds, but even 10 is
+   average of noisy Sharpes. Warnings fire below 5 folds, but even 10 is
    not a lot.
 6. **The universe is current-constituent and hand-picked.** Forty-odd
    names is enough to run the machinery, not enough for a credible

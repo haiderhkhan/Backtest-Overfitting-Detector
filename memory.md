@@ -64,9 +64,9 @@ Things not yet decided — resolve before the phase that needs them.
 - Should the trial log store data and skipped-config warnings? It does not today, so live reports cannot show them.
 - Survivorship bias in universe.yaml; psxdata has no point-in-time index membership.
 - Thresholds: the v5 PBO grade moved from yellow (0.40 at 8 partitions) to red (0.49 at 16) by partition choice alone, so green/yellow/red recalibration is still open.
-- PBO silently drops misaligned dates (documented as a Known gap in
-  DATA_CONTRACT.md). Plan: warn with the dropped count, raise if more
-  than ~10% of rows are lost. Needs a test with a known answer.
+- CLOSED: PBO no longer drops misaligned dates silently. compute_pbo() warns
+  with the dropped count and %, and raises above 10%. Tested in
+  test_pbo.py; see the "Fixed" note in DATA_CONTRACT.md.
 
 ## Session log
 

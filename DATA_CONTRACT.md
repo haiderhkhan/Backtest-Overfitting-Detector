@@ -80,7 +80,8 @@ of the three checks.
         "raw_sharpe": 0.0, "expected_max_sr": 0.0, "sharpe_std_error": 0.0,
         "overfitting_gap": 0.0, "num_trials": 0, "num_trials_mode": "raw",
         "num_trials_raw": 0, "num_trials_effective": 0,
-        "dsr_raw_n": 0.0, "dsr_effective_n": 0.0
+        "dsr_raw_n": 0.0, "dsr_effective_n": 0.0,
+        "raw_sharpe_annualized": 0.0, "expected_max_sr_annualized": 0.0
       }
     },
     "pbo": {
@@ -109,6 +110,8 @@ of the three checks.
 }
 ```
 Notes:
+- `raw_sharpe` and `expected_max_sr` are WEEKLY. The two `_annualized` keys
+  are the same numbers per year (× √52), converted once in `report.py`.
 - `decay_ratio.value` can be `null` (too little history); its grade is then `unknown`.
 - `pbo.diagnosis` is `no_differentiation` when PBO is between 0.45 and 0.55
   (the strategies can't be told apart), `overfit` above 0.55, else `ok`.
