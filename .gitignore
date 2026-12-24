@@ -9,3 +9,5 @@ graphify-out/
 .env
 data/cache/
 *.stackdump
+web/node_modules/
+web/dist/

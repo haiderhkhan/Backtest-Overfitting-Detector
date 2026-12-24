@@ -1,0 +1,266 @@
+/* Look: a printed audit report. Warm paper, ink, thin rules, a serif for headings and
+   big numbers. One accent (ink blue). Green, amber, red and grey only ever mean a grade,
+   and always come with an icon and a word. Fonts are the ones already on the computer. */
+
+:root {
+  --paper: #f6f4ef;
+  --surface: #ffffff;
+  --wash: #efece4;
+  --ink: #1d2327;
+  --ink-2: #56606a;
+  --line: #ddd7ca;
+  --accent: #1d4f91;
+
+  --chart-main: var(--accent);
+  --chart-quiet: #7d8790;
+  --chart-bad: #c62828;
+
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+  --gap: clamp(1rem, 0.7rem + 1.2vw, 1.75rem);
+  --section: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+}
+
+/* --- grades: text, tint and edge. Every text colour is at least 4.5:1 on its tint. --- */
+.green { --tone: #1b5e20; --tint: #e8f3e9; --edge: #2e7d32; }
+.yellow { --tone: #7a4b00; --tint: #fdf3dc; --edge: #b26a00; }
+.red { --tone: #9b1c1c; --tint: #fbe9e7; --edge: #c62828; }
+.unknown { --tone: #4a5157; --tint: #eef0f1; --edge: #757575; }
+.info { --tone: var(--accent); --tint: #eaf0f7; --edge: var(--accent); }
+
+/* --- base --- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--sans);
+  overflow-wrap: break-word;
+}
+
+.masthead, main, footer {
+  max-width: 70rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, pre { margin: 0; padding: 0; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem); margin-bottom: 1.25rem; }
+h3 { font-size: 1.25rem; }
+h4 { font-size: 1rem; }
+p, dd, li { max-width: 68ch; }
+ul { padding-left: 1.2rem; }
+a { color: var(--accent); text-underline-offset: 0.15em; }
+code, pre { font-family: var(--mono); font-size: 0.9em; }
+code { overflow-wrap: anywhere; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.icon {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fine { color: var(--ink-2); font-size: 0.9375rem; }
+.with-icon { display: flex; gap: 0.5rem; overflow-wrap: anywhere; }
+.eyebrow { color: var(--ink-2); font-size: 0.875rem; font-weight: 600; letter-spacing: 0.02em; }
+.lead { font-size: 1.1875rem; font-weight: 600; }
+.quote { font-family: var(--serif); font-style: italic; }
+
+/* --- header --- */
+.masthead { padding-top: clamp(1.75rem, 5vw, 3.5rem); }
+.masthead h1 { font-size: clamp(2rem, 1.4rem + 3vw, 3.4rem); letter-spacing: -0.01em; }
+.question { margin-top: 0.35rem; color: var(--accent); font: italic 400 clamp(1.25rem, 1rem + 1.2vw, 1.7rem)/1.35 var(--serif); }
+.intro { margin-top: 0.9rem; padding-bottom: 1.5rem; }
+.masthead::after { content: ''; display: block; border-bottom: 4px double var(--ink); }
+
+/* --- source line --- */
+.source { display: grid; gap: 0.6rem; padding-block: 1.25rem; }
+.source-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }
+
+button, select {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+button { cursor: pointer; font-weight: 600; transition: background-color 150ms, color 150ms; }
+button:hover:not([aria-disabled='true']) { background: var(--accent); border-color: var(--accent); color: #fff; }
+button[aria-disabled='true'] { cursor: default; border-color: var(--line); background: var(--wash); color: var(--ink-2); }
+
+.picker { display: grid; gap: 0.2rem; flex: 1 1 14rem; min-width: 0; max-width: 40rem; }
+.picker span, .switch legend { color: var(--ink-2); font-size: 0.875rem; }
+.picker select { width: 100%; padding-inline: 0.6rem; text-overflow: ellipsis; }
+
+.switch { display: flex; border: 0; }
+.switch legend { margin-bottom: 0.2rem; padding: 0; }
+.switch label { position: relative; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--ink-2);
+  background: var(--surface);
+  font-weight: 600;
+}
+.switch label:first-of-type span { border-radius: 0.375rem 0 0 0.375rem; border-right: 0; }
+.switch label:last-of-type span { border-radius: 0 0.375rem 0.375rem 0; }
+.switch input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* After the slash comes what a screen reader says: nothing, the mark is only for the eye.
+   Older browsers do not know the slash and use the first `content`. */
+.switch input:checked + span::before { content: '✓'; content: '✓' / ''; }
+.switch input:disabled { cursor: default; }
+.switch input:disabled + span { background: var(--wash); color: var(--ink-2); text-decoration: line-through; }
+.switch input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* --- boxes for warnings and notes --- */
+.note {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-left: 5px solid var(--edge);
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.note > .icon { color: var(--tone); margin-top: 0.15rem; }
+.note > div { display: grid; gap: 0.5rem; min-width: 0; }
+.note h2 { margin: 0; font-size: 1.4rem; }
+.note button { justify-self: start; }
+
+/* --- loading: tall, so the text below does not jump away when the report arrives --- */
+.loading { display: grid; align-content: center; gap: 1rem; min-height: 60vh; padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid var(--line); background: var(--surface); }
+.loading p { font-size: 1.1875rem; }
+.progress { height: 4px; background: var(--wash); overflow: hidden; }
+.progress::before { content: ''; display: block; width: 35%; height: 100%; background: var(--accent); animation: slide 1.8s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+/* --- the verdict: the one thing to remember --- */
+.verdict {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  border: 1px solid var(--edge);
+  border-left-width: clamp(8px, 1.4vw, 16px);
+  background: var(--tint);
+}
+.verdict h2 { /* sized so that the longest verdict, CAUTION, fits a small phone */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.18em;
+  margin: 0;
+  color: var(--tone);
+  font-size: clamp(2.25rem, 11.5vw, 7.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.verdict .icon { width: 0.8em; height: 0.8em; stroke-width: 1.6; }
+.meaning { font-size: clamp(1.2rem, 1.05rem + 0.7vw, 1.55rem); line-height: 1.4; }
+
+/* --- the three checks --- */
+main > section { margin-top: var(--section); }
+main > .source, main > .verdict { margin-top: 0; }
+main > .note { margin-top: 1rem; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr)); gap: var(--gap); align-items: start; }
+.card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--edge);
+  background: var(--surface);
+}
+.card.driver { border: 3px solid var(--edge); border-top-width: 5px; box-shadow: 0 10px 28px rgb(29 35 39 / 0.12); }
+.badge { justify-self: start; margin: -1.25rem 0 0 -1.25rem; padding: 0.3rem 1rem; background: var(--edge); color: #fff; font-size: 0.875rem; font-weight: 600; }
+.card h3 { font-size: 1.4rem; }
+.card h4 { margin-top: 0.5rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.value { font: 700 3.25rem/1 var(--serif); }
+.grade { display: flex; align-items: center; gap: 0.45rem; color: var(--tone); font-size: 1.125rem; font-weight: 700; }
+.card .note { padding: 0.6rem 0.75rem; font-size: 0.9375rem; }
+.cutoffs { padding-top: 0.6rem; border-top: 1px solid var(--line); }
+
+/* --- how it works --- */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--gap); list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; padding-top: 0.75rem; border-top: 1px solid var(--ink); }
+.steps li::before { content: counter(step); display: block; color: var(--accent); font: 400 2.75rem/1 var(--serif); }
+.steps h3 { margin: 0.5rem 0 0.25rem; }
+
+/* --- tabs --- */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0 4px; border-bottom: 1px solid var(--ink); }
+.tabs button { flex: none; border-color: transparent; border-bottom: 0; border-radius: 0.375rem 0.375rem 0 0; background: none; color: var(--ink-2); }
+.tabs button:hover { background: var(--wash); border-color: transparent; color: var(--ink); }
+.tabs [aria-selected='true'], .tabs [aria-selected='true']:hover { background: var(--accent); color: #fff; }
+
+.tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--line); border-top: 0; background: var(--surface); }
+.tab-panel > h3:not(:first-child) { margin-top: 1.25rem; }
+.tag { overflow-wrap: anywhere; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem var(--gap); }
+.facts dt { color: var(--ink-2); font-size: 0.9375rem; }
+.facts dd { font-weight: 600; overflow-wrap: anywhere; }
+.explainers { display: grid; gap: 0.75rem; }
+.explainers dt { font-weight: 600; }
+
+/* --- charts: words in ink, only the marks wear the colours --- */
+.recharts-legend-item-text { color: var(--ink) !important; font-size: 0.9375rem; }
+
+/* --- tables --- */
+.scroll { overflow: auto; border: 1px solid var(--line); }
+.scroll.tall { max-height: 34rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { position: sticky; top: 0; background: var(--wash); }
+td { white-space: nowrap; }
+td.params { min-width: clamp(24rem, 42vw, 36rem); white-space: normal; font: 0.8125rem/1.5 var(--mono); }
+td.tag { white-space: normal; }
+th:has(button) { padding: 0; }
+th button { width: 100%; padding-inline: 0.8rem; border: 0; border-radius: 0; background: none; text-align: left; white-space: nowrap; }
+th button::after { content: ' ↕'; content: ' ↕' / ''; color: var(--ink-2); }
+th[aria-sort='ascending'] button::after { content: ' ↑'; content: ' ↑' / ''; color: inherit; }
+th[aria-sort='descending'] button::after { content: ' ↓'; content: ' ↓' / ''; color: inherit; }
+
+details { border: 1px solid var(--line); }
+summary { padding: 0.6rem 1rem; cursor: pointer; font-weight: 600; }
+details .scroll { border-width: 1px 0 0; }
+pre { max-height: 30rem; overflow: auto; padding: 1rem; border-top: 1px solid var(--line); background: var(--paper); }
+
+/* --- limits and glossary --- */
+.doubts { padding: clamp(1.25rem, 4vw, 2.5rem); border: 2px solid var(--ink); background: var(--surface); }
+.doubts ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem calc(var(--gap) * 1.5); margin-bottom: 1.25rem; padding: 0; list-style: none; }
+.doubts h3 { margin-bottom: 0.25rem; }
+.glossary { columns: 2 22rem; column-gap: calc(var(--gap) * 1.5); }
+.glossary div { break-inside: avoid; padding-block: 0.75rem; border-top: 1px solid var(--line); }
+.glossary dt { font: 700 1.125rem/1.3 var(--serif); }
+
+footer { margin-top: var(--section); padding-block: 1.5rem 3rem; color: var(--ink-2); }
+
+/* --- movement: one quiet entrance, and only for people who do not mind movement --- */
+@media (prefers-reduced-motion: no-preference) {
+  .verdict, .cards > .card { animation: rise 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .card:nth-child(1) { animation-delay: 120ms; }
+  .card:nth-child(2) { animation-delay: 200ms; }
+  .card:nth-child(3) { animation-delay: 280ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress::before { width: 100%; animation: none; opacity: 0.5; }
+}
