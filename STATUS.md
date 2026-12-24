@@ -1,8 +1,8 @@
 # STATUS — read this first when you come back
 
-Last updated: 2026-12-24 (end of Claude Code session 14, live dashboard). Written for
-Haider returning after a break. On that date `python -m pytest` passed and the
-results table below was recomputed from the trial log.
+Last updated: 2026-12-25 (end of Claude Code session 15, web page). Written for
+Haider returning after a break. On that date all Python and page tests passed.
+The results table below was recomputed from the trial log on 2026-12-24.
 
 ## What is built and working
 
@@ -20,6 +20,10 @@ results table below was recomputed from the trial log.
 | `dashboard/data.py` | Read-only queries: ledger, which tags are complete, repeats, whole-log totals | done |
 | `dashboard/formatting.py`, `charts.py` | Pure text, colour and chart-data helpers (unit-tested) | done |
 | `dashboard/health_panel.py` | Streamlit cards and tabs, presentation only, zero stats | done |
+| `web/` | **The web page** (React + TypeScript): plain verdict and three cards on top, tabs with all the detail below. Shows only what `api/` sends: no maths, no grading and no unit changes in the browser | done |
+| `api/main.py` | The web server behind the page: GET only, answers this computer only, one readable sentence per error; also serves the built page | done |
+| `api/reports.py` | Live reports through `report_for_tag(read_only=True)`, kept in memory until a trial is added, built once even if two requests come in together; also reads the saved example | done |
+| `api/view.py`, `api/schemas.py` | Turn a report into ready words and chart rows with the `dashboard/` helpers, NaN -> null; `schemas.py` lists the exact shape of every answer | done |
 | `dashboard/mock_engine.py` | Fake engine; the contract doc and the demo's data source | done |
 | `dashboard/app.py` | Old standalone demo, no real data | done |
 | `data/psx_client.py` | psxdata REST client; key from `.env`; rate-limit + retry/backoff | done |
@@ -33,20 +37,26 @@ results table below was recomputed from the trial log.
 | `examples/real_psx_run.py` | Real PSX data -> sweep -> DSR + PBO + walk-forward -> report JSON; `--grid <key>` picks any grid in `GRIDS` | done |
 | `docs/LIMITATIONS.md` | Why every real-data number is an upper bound | done |
 
-Tests: 335 (191 core + 114 dashboard + 20 engine + 9 data layer + 1 example script).
+Python tests: 383 (191 core + 114 dashboard + 48 web API + 20 engine + 9 data layer + 1 example script).
+Page tests: 26 (`npm test` in `web/`).
 Data tests use a JSON fixture only — zero network. The dashboard tests also run
-the real app without a browser, on temporary databases. How it looks is checked
-by eye.
+the real app without a browser, on temporary databases. The web API tests use
+temporary databases too. The page tests read real API answers saved in
+`web/src/test/api_examples.json`; a Python test fails when that file is out of
+date, and says which command writes it again. How it looks is checked by eye.
 
 ## How to run
 
 ```bash
 pip install -r requirements.txt          # core: numpy, pandas, scipy, pytest
-pip install -r requirements-dev.txt      # + streamlit (dashboard only)
+pip install -r requirements-dev.txt      # + streamlit, and fastapi + uvicorn for the web page
+cd web; npm install; npm run build; cd .. # build the web page (Node 22.13+); again after changes in web/
 
-python -m pytest                          # all tests
+uvicorn api.main:app --host 127.0.0.1 --port 8000   # the web page: http://127.0.0.1:8000
+python -m pytest                          # all Python tests
+cd web; npm test; cd ..                   # the page tests
 python example.py                         # end-to-end demo, prints a report
-streamlit run dashboard/health_app.py     # the real dashboard, live from data/psx_trials.db
+streamlit run dashboard/health_app.py     # the Streamlit dashboard, live from data/psx_trials.db
 streamlit run dashboard/app.py            # old demo on made-up data
 
 cp .env.example .env                      # then put PSXDATA_API_KEY in it
@@ -98,7 +108,7 @@ Reading the five together:
   history before its first trade). Decay 0.63 is "yellow" on a thin base.
 
 The core package imports without streamlit installed. Only `dashboard/`
-needs it.
+needs it. The web server (`api/`) needs fastapi and uvicorn instead.
 
 ## Key conventions you will forget
 

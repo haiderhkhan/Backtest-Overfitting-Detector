@@ -56,6 +56,11 @@ don't remove old entries.
 | 2026-12-24 | The dashboard builds its report live from the trial log by default; a saved JSON file is the second option (settles the open decision of 2026-10-04). "Live" never fetches prices or runs a sweep |
 | 2026-12-24 | The live picker lists only complete tags: every config in the tag's grid logged at least once. Hidden tags are named with the reason. A tag with no version counts as v1 only if all its configs are v1 configs |
 | 2026-12-24 | DSR keeps counting trials per tag; the whole-log total is shown beside it as a note. Changing N is a separate decision |
+| 2026-12-25 | Second front end: a React page (web/) on a read-only FastAPI server (api/). Streamlit stays as it is. Both use report_for_tag() and the helpers in dashboard/, so words and numbers are the same |
+| 2026-12-25 | The browser does no maths, no grading and no unit changes. The server sends ready words and chart rows (a "view") next to the raw report |
+| 2026-12-25 | The web server is GET only and answers this computer only: it checks the address, the host name and which site is asking. The database path comes from BOD_DB_PATH, never from the browser |
+| 2026-12-25 | No live report possible = the page opens the saved example and says so. An unknown tag is a 404 and an incomplete tag a 409; neither is quietly swapped for the saved example |
+| 2026-12-25 | The web page has no cutoff sliders (left out on purpose); Streamlit keeps them |
 
 ## Open questions
 
@@ -71,6 +76,20 @@ Things not yet decided — resolve before the phase that needs them.
 ## Session log
 
 Newest entry on top.
+
+### 2026-12-25 — Web page: React on a read-only Python server (Claude Code, session 15)
+Branch feat/react-frontend, made from feat/live-dashboard (not in main yet).
+New api/ (FastAPI): health, sources, report, ledger. Live reports are kept in
+memory per database, tag, trial count and newest trial, and built once even if
+two requests come in together. New web/ (Vite, React, TypeScript, Recharts):
+verdict, three cards, how it works, five tabs, limits, glossary. After npm run
+build one command runs it all: uvicorn api.main:app --host 127.0.0.1 --port
+8000. No statistic, grade or threshold changed; Streamlit untouched. Checked in
+a real browser on phone and laptop sizes. Three reviews (server, security,
+page) found 13 things, all small to medium except one: "CAUTION" was cut off on
+phones. All fixed. 383 Python tests, 26 page tests. DB untouched (same SHA256
+before and after).
+Next: merge feat/live-dashboard, then this branch; recalibrate thresholds.
 
 ### 2026-12-24 — Live dashboard from the trial log (Claude Code, session 14)
 Branch feat/live-dashboard, one local commit per stage. Trial log getters

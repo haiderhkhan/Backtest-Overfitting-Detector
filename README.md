@@ -18,7 +18,7 @@
 ![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)
 ![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Design%20Phase-orange?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Working-2e7d32?style=for-the-badge)
 
 <br>
 
@@ -73,7 +73,7 @@ You tested 200 versions of a momentum strategy. One of them posted a Sharpe rati
                      │   (report.py)  │
                      └───────┬───────┘
                              │
-                    Streamlit dashboard
+               Web page · Streamlit dashboard
 ```
 
 Full interfaces and the exact data schema: [`ARCHITECTURE.md`](./ARCHITECTURE.md).
@@ -137,7 +137,8 @@ Core libs:    numpy, pandas, scipy.stats, itertools
 Storage:      SQLite (local-first, zero-config)
 Methods:      Deflated Sharpe Ratio (Bailey & López de Prado, 2014)
               Probability of Backtest Overfitting / CSCV (Bailey et al., 2017)
-Consumer:     Streamlit "Backtest Health" dashboard panel
+Web page:     React + TypeScript, served by a read-only FastAPI server
+Dashboard:    Streamlit "Backtest Health" panel
 Coverage:     PSX long-short factor portfolios (value, momentum, size, quality)
 Philosophy:   "Compute the doubt deterministically. Never let a lucky number pass unchecked."
 ```
@@ -222,7 +223,53 @@ python examples/real_psx_run.py          # fetches + caches, sweeps 256 momentum
 PSX_OFFLINE=1 python examples/real_psx_run.py   # re-run from cache, no network
 ```
 
+### Web page
+
+One page for two readers: a plain verdict on top for anyone, and all the detail
+in tabs below. It needs Python and [Node.js](https://nodejs.org/) 22.13 or
+newer. In PowerShell, from the project folder:
+
+```powershell
+# once, and again after you pull new code
+pip install -r requirements-dev.txt
+cd web
+npm install
+npm run build
+cd ..
+
+# every time
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Then open <http://127.0.0.1:8000>. `Ctrl+C` stops the server.
+
+The page opens the newest complete tag in the trial log, `data/psx_trials.db`.
+A 256-trial tag takes about 30 seconds the first time, then it comes from
+memory. The server only ever reads the log, and it only answers your own
+computer.
+
+The log is not in this repo, so a fresh clone opens on the saved example, and
+the page says so. It is a real report, just not a live one.
+
+To read another log, name it before you start the server:
+
+```powershell
+$env:BOD_DB_PATH = "D:\backup\psx_trials.db"
+```
+
+To change the page itself, use two windows and open <http://localhost:5173>.
+Your edits show up at once:
+
+```powershell
+uvicorn api.main:app --host 127.0.0.1 --port 8000    # window 1
+cd web; npm run dev                                  # window 2
+```
+
+Tests: `python -m pytest` for the Python side, `npm test` in `web/` for the page.
+
 ### Dashboard
+
+The Streamlit version. It also has sliders to try other cutoffs.
 
 ```bash
 pip install -r requirements-dev.txt       # adds streamlit
@@ -260,6 +307,8 @@ Backtest-Overfitting-Detector/
 ├── 📂 engine/                    # crude momentum engine + parameter sweep
 ├── 📂 examples/real_psx_run.py   # real PSX data -> sweep -> detector
 ├── 📂 dashboard/health_app.py    # Streamlit "Backtest Health" dashboard, read-only
+├── 📂 api/                       # read-only web server (FastAPI) behind the web page
+├── 📂 web/                       # the web page: React + TypeScript
 ├── 📂 docs/LIMITATIONS.md        # why every number is an upper bound
 ├── 📄 ARCHITECTURE.md            # Full system design + data contract
 ├── 📄 PRD.md · rules.md · phases.md · memory.md   # planning + continuity
@@ -298,6 +347,7 @@ Defaults, not law — override via the `thresholds` argument of `generate_health
 - [x] End-to-end example on synthetic data
 - [x] Wire up a real PSX momentum engine (crude) — see docs/LIMITATIONS.md
 - [x] Streamlit "Backtest Health" dashboard panel
+- [x] Web page: React on a read-only Python server
 
 ---
 
