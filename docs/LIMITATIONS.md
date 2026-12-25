@@ -25,8 +25,10 @@ Blunt list of why every result from `examples/real_psx_run.py` is an
    selling exists only for a limited eligible-scrips list with margin and
    uptick constraints, and stock borrow is scarce. The short leg of the
    long-short portfolio should be read as "what a hedge would have done",
-   not as something you could have executed. A long-only variant is the
-   honest next step.
+   not as something you could have executed. All of v1 and half of v2 have
+   that short leg. The newer sweeps (v3, v4, v5) are long-only and have
+   none. Their return is the picks minus the average of all the stocks, so
+   it says if the picks beat the average, not how much money they made.
 5. **Thin history vs walk-forward folds.** Ten years of weekly data with
    3-year train / 6-month test windows yields roughly 14 folds; shorter
    trial series (long lookbacks) yield fewer. The decay ratio is a noisy
@@ -50,3 +52,14 @@ Blunt list of why every result from `examples/real_psx_run.py` is an
    real thing. A "momentum vs value" comparison on this proxy is weaker
    than it would be with fundamentals, because both signals are built
    from the same price series.
+10. **Walk-forward is not a test on unseen data.** The pipeline
+    (`overfitting_detector/pipeline.py`) first picks the trial with the
+    best Sharpe over its full history. Only then does walk-forward cut that
+    same history into windows, so every test window already helped to pick
+    the winner. The decay ratio checks if the winner stayed consistent over
+    time, not how the winner would do on new data. It is also too kind:
+    even a winner with no skill will often pass, because its lucky weeks
+    are in the test windows too. Read a low ratio as a warning and a high
+    one as weak evidence. Where the report says "out-of-sample" for this
+    check, it means "the window right after", not "unseen". PBO is the
+    check that picks on one half of the history and tests on the other.

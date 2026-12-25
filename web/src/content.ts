@@ -10,7 +10,7 @@ export const INTRO =
 export const VERDICT_MEANING: Record<string, string> = {
   PASS: 'All three checks passed. That is a good sign, not a promise.',
   CAUTION: 'Be careful with this result. No check failed, but at least one was weak or could not be worked out.',
-  FAIL: 'Do not trust this result yet. At least one check says the winner could just be lucky, or does not hold up on new data.',
+  FAIL: 'Do not trust this result yet. At least one check says the winner could just be lucky, or did not stay consistent over time.',
 }
 
 /** `short` is the name the texts and tabs use, where they use one. */
@@ -30,10 +30,11 @@ export const CARD_HELP: Record<string, { short?: string; question: string; meani
       'This is how often it landed in the bottom half there. Near 0 is good. 0.5 is a coin flip.',
   },
   decay_ratio: {
-    question: 'Does it keep working?',
+    question: 'Did it stay consistent?',
     meaning:
       'This compares how the winner did in one stretch of time with how it did right after. ' +
-      '1 means it kept everything. Near 0 means the edge was gone.',
+      '1 means it kept everything. Near 0 means the edge was gone. ' +
+      'It is not a test on new data, because the winner was picked on the full history.',
   },
 }
 
@@ -48,7 +49,9 @@ export const STEPS = [
   },
   {
     title: 'Test on unseen data',
-    text: 'Pick the winner on one part of history, then see how it does on a part it was not picked on.',
+    text:
+      'Pick the best strategy on one half of history, then see how it does on the other half (the PBO check). ' +
+      'Walk-forward is different: it only checks if the winner stayed consistent over time.',
   },
 ]
 
@@ -93,7 +96,7 @@ export const GLOSSARY = [
   },
   {
     term: 'Walk-forward',
-    text: 'Judge a strategy on one stretch of time, check it on the next stretch, then move on and repeat. The decay ratio says how much of the Sharpe was kept.',
+    text: 'Compare how the winner did in one stretch of time with the next stretch, then move on and repeat. This checks if it stayed consistent over time, not how it does on new data. The decay ratio says how much of the Sharpe was kept.',
   },
   {
     term: 'Survivorship bias',

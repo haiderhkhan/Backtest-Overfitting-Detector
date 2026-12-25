@@ -1,6 +1,6 @@
 # Roadmap
 
-**Current status:** Built through Phase 11. 89 tests. Do not rebuild existing modules.
+**Current status:** Built through Phase 11, plus the live dashboard and the web page. The current test count is in STATUS.md. Do not rebuild existing modules.
 
 Rule: nothing gets built without explicit permission.
 Phase order and details match phases.md.

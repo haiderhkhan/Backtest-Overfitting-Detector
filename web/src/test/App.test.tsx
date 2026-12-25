@@ -134,7 +134,7 @@ test('the cards show the numbers of the saved file', async () => {
   const cards = [
     { box: await card(/better than luck/), metric: dsr, word: 'FAIL', cutoffs: 'green > 0.95' },
     { box: await card(/real winner/), metric: pbo, word: 'Strategies indistinguishable', cutoffs: 'green < 0.20' },
-    { box: await card(/keep working/), metric: decay_ratio, word: 'WARN', cutoffs: 'green > 0.70' },
+    { box: await card(/stay consistent/), metric: decay_ratio, word: 'WARN', cutoffs: 'green > 0.70' },
   ]
   for (const { box, metric, word, cutoffs } of cards) {
     expect(within(box).getByText(metric.value.toFixed(2))).toBeVisible()
@@ -145,6 +145,7 @@ test('the cards show the numbers of the saved file', async () => {
   }
   expect(cards[0].box).toHaveTextContent('Deflated Sharpe Ratio (DSR)') // the short name the texts and tabs use
   expect(cards[1].box).toHaveTextContent('Probability of Backtest Overfitting (PBO)')
+  expect(cards[2].box).toHaveTextContent('not a test on new data') // the winner was picked on the full history
   // only the check that drove the verdict is marked
   expect(cards.map(({ box }) => within(box).queryByText('This check decided the verdict') !== null)).toEqual([
     true,
@@ -167,7 +168,7 @@ test('a missing number is "n/a" with the reason, never 0', async () => {
   render(<App />)
   await userEvent.selectOptions(await screen.findByRole('combobox'), OLDER)
   await waitFor(() => expect(screen.getByText(/^Computed/)).toHaveTextContent(OLDER))
-  const box = await card(/keep working/)
+  const box = await card(/stay consistent/)
   expect(box).toHaveClass('unknown')
   expect(within(box).getByText('n/a')).toBeVisible()
   expect(within(box).getByText('N/A')).toBeVisible()

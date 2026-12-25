@@ -270,7 +270,9 @@ def lambda_bound_caption(num_strategies) -> str | None:
 # (weekly Sharpe x sqrt(52)), so these are ANNUALIZED.
 FOLD_SHARPE_UNIT = "annualized"
 FOLD_SWING_NOTE = ("Each test window is short, so single folds swing a lot. "
-                   "Trust the average more than any one fold.")
+                   "Trust the average more than any one fold. "
+                   "The test windows (OOS) are not unseen data: the winner was picked on the full history, "
+                   "so this only checks if it stayed consistent over time.")
 
 _FOLD_COLUMNS = {
     "fold": "Fold",
@@ -296,7 +298,9 @@ HISTORY_NOTE = ("The three checks don't use identical history. PBO uses only the
 CARD_EXPLAINERS = {
     "dsr": "The chance the winner's Sharpe is real after allowing for how many strategies were tried.",
     "pbo": "How often the in-sample winner ranked in the bottom half of strategies on unseen data.",
-    "decay_ratio": "How much of the in-sample Sharpe survives on later, unseen periods.",
+    "decay_ratio": ("How much of its Sharpe the winner kept from one stretch of time to the next. "
+                    "This checks if it stayed consistent over time. It is not a test on unseen data, "
+                    "because the winner was picked on the full history."),
 }
 
 

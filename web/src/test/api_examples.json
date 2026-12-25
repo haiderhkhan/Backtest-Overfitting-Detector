@@ -298,7 +298,7 @@
      },
      {
       "title": "Walk-Forward Decay Ratio",
-      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+      "text": "How much of its Sharpe the winner kept from one stretch of time to the next. This checks if it stayed consistent over time. It is not a test on unseen data, because the winner was picked on the full history."
      }
     ],
     "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
@@ -450,7 +450,7 @@
     "bound_caption": "Highest possible value with 256 strategies is ln(256) = 5.55 (the in-sample winner is also best out of sample); lowest is -5.55."
    },
    "walk_forward": {
-    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold. The test windows (OOS) are not unseen data: the winner was picked on the full history, so this only checks if it stayed consistent over time.",
     "sharpe_unit": "annualized",
     "folds": [
      {
@@ -793,7 +793,7 @@
      },
      {
       "title": "Walk-Forward Decay Ratio",
-      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+      "text": "How much of its Sharpe the winner kept from one stretch of time to the next. This checks if it stayed consistent over time. It is not a test on unseen data, because the winner was picked on the full history."
      }
     ],
     "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
@@ -858,7 +858,7 @@
     "bound_caption": "Highest possible value with 16 strategies is ln(16) = 2.77 (the in-sample winner is also best out of sample); lowest is -2.77."
    },
    "walk_forward": {
-    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold. The test windows (OOS) are not unseen data: the winner was picked on the full history, so this only checks if it stayed consistent over time.",
     "sharpe_unit": "annualized",
     "folds": [],
     "chart": []
@@ -1150,7 +1150,7 @@
      },
      {
       "title": "Walk-Forward Decay Ratio",
-      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+      "text": "How much of its Sharpe the winner kept from one stretch of time to the next. This checks if it stayed consistent over time. It is not a test on unseen data, because the winner was picked on the full history."
      }
     ],
     "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
@@ -1318,7 +1318,7 @@
     "bound_caption": "Highest possible value with 256 strategies is ln(256) = 5.55 (the in-sample winner is also best out of sample); lowest is -5.55."
    },
    "walk_forward": {
-    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold. The test windows (OOS) are not unseen data: the winner was picked on the full history, so this only checks if it stayed consistent over time.",
     "sharpe_unit": "annualized",
     "folds": [
      {
@@ -1883,7 +1883,7 @@
      },
      {
       "title": "Walk-Forward Decay Ratio",
-      "text": "How much of the in-sample Sharpe survives on later, unseen periods."
+      "text": "How much of its Sharpe the winner kept from one stretch of time to the next. This checks if it stayed consistent over time. It is not a test on unseen data, because the winner was picked on the full history."
      }
     ],
     "history_note": "The three checks don't use identical history. PBO uses only the weeks all compared strategies share; walk-forward uses the winner's own history.",
@@ -2051,7 +2051,7 @@
     "bound_caption": "Highest possible value with 256 strategies is ln(256) = 5.55 (the in-sample winner is also best out of sample); lowest is -5.55."
    },
    "walk_forward": {
-    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold.",
+    "swing_note": "Each test window is short, so single folds swing a lot. Trust the average more than any one fold. The test windows (OOS) are not unseen data: the winner was picked on the full history, so this only checks if it stayed consistent over time.",
     "sharpe_unit": "annualized",
     "folds": [
      {

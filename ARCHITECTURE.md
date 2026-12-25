@@ -4,7 +4,7 @@
 
 ```mermaid
 graph TD
-    A[Backtest engine<br/>not built yet] --> B[Trial log<br/>trial_log.py]
+    A[Backtest engine<br/>engine/sweep.py] --> B[Trial log<br/>trial_log.py]
     B --> C[Deflated Sharpe<br/>deflated_sharpe.py]
     B --> D[PBO / CSCV<br/>pbo.py]
     B --> E[Walk-forward<br/>walk_forward.py]
@@ -20,9 +20,9 @@ independent ways, and hand the dashboard one honest verdict.
 
 ## 2. Data contract
 
-This is the interface the (future) backtest engine must produce, and the
-interface every other module in this project reads from. Defined now, before
-the engine exists, so the engine has to conform to this — not the reverse.
+This is the interface the backtest engine must produce, and the interface
+every other module in this project reads from. It was defined before the
+engine was built, so the engine has to conform to this — not the reverse.
 
 ### `trials` — one row per backtest run
 

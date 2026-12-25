@@ -74,7 +74,7 @@ export function WalkForwardTab({ walk, card }: { walk: WalkForwardDetails; card:
       {walk.folds.length > 0 ? (
         <>
           <p className="fine">
-            IS = in-sample, the stretch of time the winner is judged on. OOS = out-of-sample, the stretch right after it.
+            IS = in-sample, one stretch of time. OOS = out-of-sample, the test window right after it.
           </p>
           <div className="scroll" role="region" aria-label="Folds" tabIndex={0}>
             <table>
