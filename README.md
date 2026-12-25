@@ -251,6 +251,10 @@ computer.
 The log is not in this repo, so a fresh clone opens on the saved example, and
 the page says so. It is a real report, just not a live one.
 
+Under the three cards you can move the cutoffs and see what each check would
+then say. That is what-if only: the verdict never changes. The open tab is part
+of the address, so <http://127.0.0.1:8000/#pbo> opens the PBO tab.
+
 To read another log, name it before you start the server:
 
 ```powershell
@@ -269,7 +273,7 @@ Tests: `python -m pytest` for the Python side, `npm test` in `web/` for the page
 
 ### Dashboard
 
-The Streamlit version. It also has sliders to try other cutoffs.
+The Streamlit version. It has the same cutoff sliders, in the sidebar.
 
 ```bash
 pip install -r requirements-dev.txt       # adds streamlit

@@ -61,6 +61,10 @@ don't remove old entries.
 | 2026-12-25 | The web server is GET only and answers this computer only: it checks the address, the host name and which site is asking. The database path comes from BOD_DB_PATH, never from the browser |
 | 2026-12-25 | No live report possible = the page opens the saved example and says so. An unknown tag is a 404 and an incomplete tag a 409; neither is quietly swapped for the saved example |
 | 2026-12-25 | The web page has no cutoff sliders (left out on purpose); Streamlit keeps them |
+| 2026-12-26 | REVERSED: the web page now has cutoff sliders too. What-if only: verdict, cards and report never change. The server gives the words with the same helpers as Streamlit |
+| 2026-12-26 | /api/what-if reads the report that is already in memory and never builds one, so a slider is always quick. No report in memory = a 404 that says to press Refresh |
+| 2026-12-26 | Ledger histogram: the server makes the bins (round edges, at most 21). Mixed sharpe_basis = a message, no chart |
+| 2026-12-26 | The open tab lives in the address (#pbo). A link does not scroll down to the tab, so the verdict is still read first |
 
 ## Open questions
 
@@ -76,6 +80,17 @@ Things not yet decided — resolve before the phase that needs them.
 ## Session log
 
 Newest entry on top.
+
+### 2026-12-26 — Web page: sliders, charts and tab links (Claude Code, session 16)
+Branch feat/react-tabs-charts-sliders, made from feat/react-frontend (not in
+main yet). New: what-if cutoff sliders with a 0 to 1 zone strip per check, a
+Sharpe histogram of every trial in the ledger tab, a "How to read this" line
+at each chart, the open tab in the address, "See details" on each card, one
+row of tabs on a phone. New route /api/what-if; /api/ledger gained
+`histogram`. Fixed on the way: on a phone the DSR tooltip made the page wider
+than the screen. No statistic, grade or threshold changed; Streamlit
+untouched. 441 Python tests, 40 page tests. DB untouched (same SHA256).
+Next: merge feat/react-frontend, then this branch; recalibrate thresholds.
 
 ### 2026-12-25 — Web page: React on a read-only Python server (Claude Code, session 15)
 Branch feat/react-frontend, made from feat/live-dashboard (not in main yet).

@@ -1,6 +1,6 @@
 # STATUS — read this first when you come back
 
-Last updated: 2026-12-25 (end of Claude Code session 15, web page). Written for
+Last updated: 2026-12-26 (end of Claude Code session 16, sliders and charts on the web page). Written for
 Haider returning after a break. On that date all Python and page tests passed.
 The results table below was recomputed from the trial log on 2026-12-24.
 
@@ -20,7 +20,7 @@ The results table below was recomputed from the trial log on 2026-12-24.
 | `dashboard/data.py` | Read-only queries: ledger, which tags are complete, repeats, whole-log totals | done |
 | `dashboard/formatting.py`, `charts.py` | Pure text, colour and chart-data helpers (unit-tested) | done |
 | `dashboard/health_panel.py` | Streamlit cards and tabs, presentation only, zero stats | done |
-| `web/` | **The web page** (React + TypeScript): plain verdict and three cards on top, tabs with all the detail below. Shows only what `api/` sends: no maths, no grading and no unit changes in the browser | done |
+| `web/` | **The web page** (React + TypeScript): plain verdict, three cards and what-if cutoff sliders on top, tabs with all the detail and charts below (the open tab is in the address, e.g. `#pbo`). Shows only what `api/` sends: no maths, no grading and no unit changes in the browser | done |
 | `api/main.py` | The web server behind the page: GET only, answers this computer only, one readable sentence per error; also serves the built page | done |
 | `api/reports.py` | Live reports through `report_for_tag(read_only=True)`, kept in memory until a trial is added, built once even if two requests come in together; also reads the saved example | done |
 | `api/view.py`, `api/schemas.py` | Turn a report into ready words and chart rows with the `dashboard/` helpers, NaN -> null; `schemas.py` lists the exact shape of every answer | done |
@@ -37,8 +37,8 @@ The results table below was recomputed from the trial log on 2026-12-24.
 | `examples/real_psx_run.py` | Real PSX data -> sweep -> DSR + PBO + walk-forward -> report JSON; `--grid <key>` picks any grid in `GRIDS` | done |
 | `docs/LIMITATIONS.md` | Why every real-data number is an upper bound | done |
 
-Python tests: 383 (191 core + 114 dashboard + 48 web API + 20 engine + 9 data layer + 1 example script).
-Page tests: 26 (`npm test` in `web/`).
+Python tests: 441 (191 core + 114 dashboard + 106 web API + 20 engine + 9 data layer + 1 example script).
+Page tests: 40 (`npm test` in `web/`).
 Data tests use a JSON fixture only — zero network. The dashboard tests also run
 the real app without a browser, on temporary databases. The web API tests use
 temporary databases too. The page tests read real API answers saved in

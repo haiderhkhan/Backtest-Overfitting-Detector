@@ -1,6 +1,6 @@
 # Dashboard Spec — "Backtest Health" Panel
 
-> **Status:** Steps 0-7 done (revision 2 spec, 2026-10-03; built 2026-10-04). Live reports added 2026-12-24, marked **[live]** below. Real app: `dashboard/health_app.py`.
+> **Status:** Steps 0-7 done (revision 2 spec, 2026-10-03; built 2026-10-04). Live reports added 2026-12-24, marked **[live]** below. Real app: `dashboard/health_app.py`. The web page (`web/` + `api/`) follows the same rules; what it does differently is in §13.
 > **Rule:** Built through Step 7. New work needs a fresh go.
 > **Revision note:** Rewritten against the REAL `generate_health_report()` output
 > from the v5 combo run, not guesses. Changes vs revision 1 are marked **[rev2]**.
@@ -247,3 +247,30 @@ Either way: keep logic out of `app.py` so the colour rules are testable without 
 **Decided:**
 - **[live] Live compute vs saved JSON** (2026-12-24): live by default, saved file as the second option (§6).
 - **[live] Where `tag` and `winner_params` come from** (2026-12-24): the library, `report_for_tag()` (§2).
+
+---
+
+## 13. The web page: sliders, charts and tabs (2026-12-26)
+
+The browser only places things on screen. Every word, grade and number comes from the server.
+
+**"What if the cutoffs were different?"** (under the three cards)
+- One block each for DSR, PBO and decay: two sliders, 0 to 1 in steps of 0.01, that can meet but never cross. They start at `report["thresholds"]`. The reset button, another tag or another source puts them back.
+- What-if only: the verdict, the cards and the report never change, and the page says so.
+- `GET /api/what-if?source=&tag=&check=&low=&high=` answers one block. `low` and `high` are the two cutoffs, lowest first; the server knows which one is green. It uses `band_from_range()`, `what_if_line()` and `threshold_caption()`, so both apps give the same words.
+- It never builds a report. A live report must already be in memory, else a 404 says to press Refresh.
+- Cutoffs outside 0 to 1, or in the wrong order, get a 422 with a plain sentence.
+- The strip shows the three zones and the report's number (4 decimals). A number below 0 or above 1 sits at the edge, with its true value written next to it.
+- No number: the reason instead of sliders. PBO `no_differentiation`: the "no evidence, not as safe" sentence stays next to the sliders.
+
+**Trial ledger histogram** (`histogram` in `/api/ledger`)
+- The Sharpe of every trial under the tag shown in the table. `sharpe_bins()` in `dashboard/charts.py` makes at most 21 bins on round edges and marks the one with the highest Sharpe.
+- The unit comes from `sharpe_basis`. Two units under one tag: a message, no chart.
+- Trials without a Sharpe are counted in words, never drawn as 0.
+
+**Every chart** has one "How to read this" line. The walk-forward one says it is not a test on unseen data.
+
+**Tabs**
+- The open tab is in the address: `#overview`, `#dsr`, `#pbo`, `#walk-forward`, `#ledger`. Anything else opens Overview. Opening such a link does not scroll down: the verdict still comes first.
+- "See details" on a card opens its tab, scrolls there and moves the keyboard focus to it.
+- On a phone the tabs are one row that scrolls sideways.
