@@ -4,7 +4,12 @@ import type { Card, Report, Verdict } from '../api'
 import { CARD_HELP, VERDICT_MEANING } from '../content'
 import { Icon, Note } from './ui'
 
-export function Summary({ report }: { report: Report }) {
+interface SummaryProps {
+  report: Report
+  onDetails: (tab: string) => void
+}
+
+export function Summary({ report, onDetails }: SummaryProps) {
   const { verdict, alerts, cards, live_notes } = report.view
   return (
     <>
@@ -16,7 +21,7 @@ export function Summary({ report }: { report: Report }) {
         <h2 id="checks">The three checks</h2>
         <div className="cards">
           {cards.map((card) => (
-            <CheckCard key={card.name} card={card} />
+            <CheckCard key={card.name} card={card} onDetails={onDetails} />
           ))}
         </div>
       </section>
@@ -51,7 +56,7 @@ function VerdictBanner({ verdict }: { verdict: Verdict }) {
   )
 }
 
-function CheckCard({ card }: { card: Card }) {
+function CheckCard({ card, onDetails }: { card: Card; onDetails: (tab: string) => void }) {
   const help = CARD_HELP[card.name]
   const id = `card-${card.name}`
   return (
@@ -79,6 +84,9 @@ function CheckCard({ card }: { card: Card }) {
       ))}
       {/* the special spaces keep "red < 0.50" together on one line */}
       <p className="fine cutoffs">Cutoffs: {card.cutoffs.replace(/ ([<>≤≥]) /g, '\u00a0$1\u00a0')}</p>
+      <button type="button" aria-label={`See details: ${help.question}`} onClick={() => onDetails(help.tab)}>
+        See details
+      </button>
     </article>
   )
 }

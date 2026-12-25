@@ -6,16 +6,18 @@ import { LedgerTab, type LedgerView } from './components/LedgerTab'
 import { OverviewTab } from './components/OverviewTab'
 import { SourceBar } from './components/SourceBar'
 import { Summary } from './components/Summary'
-import { Tabs } from './components/Tabs'
+import { goToTab, Tabs, useHashTab } from './components/Tabs'
 import { Note, WithLink } from './components/ui'
 import { WhatIf } from './components/WhatIf'
 import { INTRO, PROJECT, QUESTION } from './content'
+
+const TABS = ['overview', 'dsr', 'pbo', 'walk-forward', 'ledger']
 
 export default function App() {
   const [picked, setPicked] = useState<Choice | null>(null) // null = whatever the server opens first
   const [version, setVersion] = useState(0) // one more for every refresh
   const [refresh, setRefresh] = useState(false) // true = the report on its way was asked for with Refresh
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useHashTab(TABS)
 
   const sources = useJson<Sources>('/api/sources', version)
   const known = sources.last
@@ -28,6 +30,11 @@ export default function App() {
   function pick(next: Choice) {
     setPicked(next)
     setRefresh(false)
+  }
+
+  function showDetails(id: string) {
+    setTab(id)
+    goToTab(id)
   }
 
   function reload() {
@@ -62,7 +69,7 @@ export default function App() {
           <Problem text={error} onRetry={reload} />
         ) : shown ? (
           <>
-            <Summary report={shown} />
+            <Summary report={shown} onDetails={showDetails} />
             <WhatIf key={`${shown.source} ${shown.tag}`} report={shown} />
           </>
         ) : (

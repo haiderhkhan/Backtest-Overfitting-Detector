@@ -432,6 +432,50 @@ test('tabs work with the mouse and with the arrow keys', async () => {
   expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 
+const openedTab = async () => (await screen.findByRole('tab', { selected: true })).textContent
+
+test('the address opens the right tab, and an unknown one opens Overview', async () => {
+  for (const [hash, tab] of [['#pbo', 'PBO'], ['#walk-forward', 'Walk-forward'], ['#nope', 'Overview'], ['', 'Overview']]) {
+    window.history.replaceState(null, '', `/${hash}`)
+    serve(LIVE)
+    const page = render(<App />)
+    expect(await openedTab()).toBe(tab)
+    page.unmount()
+  }
+})
+
+test('the open tab goes into the address, also with the keyboard, and follows a new address', async () => {
+  serve(LIVE)
+  render(<App />)
+  await openTab('PBO')
+  expect(window.location.hash).toBe('#pbo')
+  await userEvent.keyboard('{End}')
+  expect(window.location.hash).toBe('#ledger')
+  await userEvent.keyboard('{Home}')
+  expect(window.location.hash).toBe('#overview')
+  window.history.replaceState(null, '', '#dsr')
+  act(() => void window.dispatchEvent(new HashChangeEvent('hashchange')))
+  expect(await openedTab()).toBe('DSR')
+})
+
+test('"See details" on a card opens its tab, scrolls there and takes the keyboard along', async () => {
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  serve(LIVE)
+  render(<App />)
+  for (const [name, tab, hash] of [
+    [/better than luck/, 'DSR', '#dsr'],
+    [/real winner/, 'PBO', '#pbo'],
+    [/stay consistent/, 'Walk-forward', '#walk-forward'],
+  ] as const) {
+    await userEvent.click(within(await card(name)).getByRole('button', { name: /^See details/ }))
+    const button = screen.getByRole('tab', { name: tab, selected: true })
+    expect(button).toHaveFocus()
+    expect(scroll.mock.contexts.at(-1)).toBe(button)
+    expect(screen.getByRole('tabpanel', { name: tab })).toBeVisible()
+    expect(window.location.hash).toBe(hash)
+  }
+})
+
 test('the check tabs show their numbers, and every Sharpe has its unit', async () => {
   serve(NO_DB)
   render(<App />)

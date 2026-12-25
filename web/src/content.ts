@@ -13,10 +13,11 @@ export const VERDICT_MEANING: Record<string, string> = {
   FAIL: 'Do not trust this result yet. At least one check says the winner could just be lucky, or did not stay consistent over time.',
 }
 
-/** `short` is the name the texts and tabs use, where they use one. */
-export const CARD_HELP: Record<string, { short?: string; question: string; meaning: string }> = {
+/** `short` is the name the texts and tabs use, where they use one. `tab` holds the details. */
+export const CARD_HELP: Record<string, { short?: string; tab: string; question: string; meaning: string }> = {
   dsr: {
     short: 'DSR',
+    tab: 'dsr',
     question: 'Is it better than luck?',
     meaning:
       'Try enough strategies and one will look great by luck. This asks if the winner is better than that. ' +
@@ -24,12 +25,14 @@ export const CARD_HELP: Record<string, { short?: string; question: string; meani
   },
   pbo: {
     short: 'PBO',
+    tab: 'pbo',
     question: 'Did we pick a real winner?',
     meaning:
       'We pick the best strategy on one half of the history and look at it on the other half, again and again. ' +
       'This is how often it landed in the bottom half there. Near 0 is good. 0.5 is a coin flip.',
   },
   decay_ratio: {
+    tab: 'walk-forward',
     question: 'Did it stay consistent?',
     meaning:
       'This compares how the winner did in one stretch of time with how it did right after. ' +
