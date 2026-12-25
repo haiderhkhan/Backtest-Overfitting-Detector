@@ -57,6 +57,7 @@ def build_view(report: dict, counts: dict | None, live: tuple[dict, dict] | None
         "alerts": [a for a in alerts if a],  # always on screen, above the tabs
         "cards": [_card(name, report) for name in METRICS],
         "live_notes": _live_notes(report, *live) if live else [],
+        "what_if": [what_if(name, report) for name in METRICS],
         "context": [{"label": label, "value": value} for label, value in f.context_strip(report)],
         "overview": overview(report, is_live=live is not None),
         "dsr": _dsr(metrics["dsr"]),
@@ -64,6 +65,36 @@ def build_view(report: dict, counts: dict | None, live: tuple[dict, dict] | None
         "walk_forward": _walk_forward(metrics["decay_ratio"]),
         "ledger": _ledger(tag, counts, is_live=live is not None),
         "footer": f.FOOTER,
+    }
+
+
+_CUTOFF_LABELS = {"green": "Green cutoff, between PASS and WARN", "yellow": "Yellow cutoff, between WARN and FAIL"}
+
+
+def what_if(name: str, report: dict, low_high: tuple[float, float] | None = None) -> dict:
+    """One block of sliders. `low_high` = the two cutoffs the reader picked, lowest first;
+    None = the report's own. This only makes words: the report and its grades stay as they are."""
+    metric, thresholds = report["metrics"][name], report["thresholds"]
+    start = f.slider_range(name, thresholds[name])
+    low, high = low_high or start
+    if not (0 <= low <= 1 and 0 <= high <= 1):  # NaN fails this too
+        raise ValueError("Cutoffs must be numbers from 0 to 1.")
+    if low > high:
+        raise ValueError(f"The cutoffs are in the wrong order: low ({low:g}) is above high ({high:g}).")
+    picked = {**thresholds, name: f.band_from_range(name, (low, high))}
+    reason = f.card_model(name, metric)["reason"]
+    low_label, high_label = f.slider_range(name, _CUTOFF_LABELS)  # PBO is the other way round
+    return {
+        "name": name,
+        "title": f.metric_title(name),
+        "reason": reason,  # set when there is no number to compare with
+        "value_text": f.format_value(metric.get("value"), 4),  # finer than a slider step, so it never looks on the line
+        "low": low,
+        "high": high,
+        "low_label": low_label,
+        "high_label": high_label,
+        "caption": f.threshold_caption(name, picked),
+        "line": None if reason else f.what_if_line(name, metric, picked, thresholds),
     }
 
 

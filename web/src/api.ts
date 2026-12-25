@@ -51,6 +51,20 @@ export interface Card {
   cutoffs: string
 }
 
+/** One block of sliders. In a report: its own cutoffs. From /api/what-if: the reader's. */
+export interface WhatIfBlock {
+  name: string
+  title: string
+  reason: string | null // why there is nothing to compare, if so
+  value_text: string
+  low: number // the two cutoffs, lowest first
+  high: number
+  low_label: string
+  high_label: string
+  caption: string
+  line: string | null // what these cutoffs would say; null = nothing moved
+}
+
 export interface Overview {
   explainers: { title: string; text: string }[]
   history_note: string
@@ -106,6 +120,7 @@ export interface View {
   alerts: string[]
   cards: Card[]
   live_notes: string[]
+  what_if: WhatIfBlock[]
   context: { label: string; value: string }[]
   overview: Overview
   dsr: DsrDetails
@@ -154,6 +169,12 @@ export function reportUrl(choice: Choice, refresh: boolean): string {
   return `/api/report?${query}`
 }
 
+export function whatIfUrl(report: Report, check: string, low: number, high: number): string {
+  const query = new URLSearchParams({ source: report.source, check, low: String(low), high: String(high) })
+  if (report.source === 'live' && report.tag) query.set('tag', report.tag)
+  return `/api/what-if?${query}`
+}
+
 const NO_ANSWER =
   'The Python server does not answer. Start it in the project folder with: ' +
   'uvicorn api.main:app --host 127.0.0.1 --port 8000'
@@ -175,7 +196,7 @@ export interface Loaded<T> {
 
 /** Loads `url`, and loads it again when `version` changes. If the page moves on
  *  before the answer is there, that answer is thrown away. */
-export function useJson<T>(url: string | null, version: number): Loaded<T> {
+export function useJson<T>(url: string | null, version: number | string): Loaded<T> {
   const key = `${version} ${url}`
   const [answer, setAnswer] = useState<{ key: string; error: string | null; good: T | null } | null>(null)
 

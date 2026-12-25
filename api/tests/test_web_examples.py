@@ -77,6 +77,7 @@ def _answers(folder: Path) -> dict:
             "live": ask("/api/report"),
             "missing_value": ask(f"/api/report?tag={OLDER}"),
             "saved": ask("/api/report?source=saved"),
+            "what_if": ask(f"/api/what-if?source=live&tag={FULL}&check=dsr&low=0&high=0.01"),
             "ledger": ask(f"/api/ledger?tag={HALF}"),
         }
     with mock.patch.dict(os.environ, BOD_DB_PATH=str(folder / "empty" / "trials.db")):

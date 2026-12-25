@@ -198,6 +198,19 @@ main > .note { margin-top: 1rem; }
 .card .note { padding: 0.6rem 0.75rem; font-size: 0.9375rem; }
 .cutoffs { padding-top: 0.6rem; border-top: 1px solid var(--line); }
 
+/* --- what if: sliders. Plain on purpose, so they never look like the graded cards above. --- */
+.what-if { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr)); gap: var(--gap); margin-block: 1.25rem; }
+.what-if article { display: grid; align-content: start; gap: 0.75rem; min-width: 0; padding-top: 0.75rem; border-top: 1px solid var(--ink); }
+.slider { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 0.75rem; }
+.slider span { color: var(--ink-2); font-size: 0.9375rem; }
+.slider b { font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; height: 2.75rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.answer { display: grid; align-content: start; min-height: 5.6em; transition: opacity 150ms; } /* room for a long line, so the page never moves */
+.answer[aria-busy='true'] { opacity: 0.55; }
+.answer strong::first-letter { text-transform: uppercase; }
+.answer strong { display: block; }
+.problem { color: #9b1c1c; }
+
 /* --- how it works --- */
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--gap); list-style: none; counter-reset: step; }
 .steps li { counter-increment: step; padding-top: 0.75rem; border-top: 1px solid var(--ink); }

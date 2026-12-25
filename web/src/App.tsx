@@ -8,6 +8,7 @@ import { SourceBar } from './components/SourceBar'
 import { Summary } from './components/Summary'
 import { Tabs } from './components/Tabs'
 import { Note, WithLink } from './components/ui'
+import { WhatIf } from './components/WhatIf'
 import { INTRO, PROJECT, QUESTION } from './content'
 
 export default function App() {
@@ -60,7 +61,10 @@ export default function App() {
         {error ? (
           <Problem text={error} onRetry={reload} />
         ) : shown ? (
-          <Summary report={shown} />
+          <>
+            <Summary report={shown} />
+            <WhatIf key={`${shown.source} ${shown.tag}`} report={shown} />
+          </>
         ) : (
           <Loading isLive={choice?.source === 'live'} />
         )}

@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 
 from api import reports, schemas
-from api.view import build_view, clean, ledger_notes, saved_notice
+from api.view import build_view, clean, ledger_notes, saved_notice, what_if
 from dashboard import data
 from dashboard.formatting import coverage_text, hidden_tags_line
 
@@ -82,15 +82,29 @@ def report(live: Live, source: schemas.Source | None = None, tag: str | None = N
         source = "live" if tag or live.tags else "saved"
     if source == "live":
         return _live_answer(live, tag, refresh)
-    if tag:
-        raise HTTPException(400, "The saved example has its own tag, so leave tag out or use source=live.")
-    try:
-        saved = reports.saved_report()
-    except FileNotFoundError as e:  # said here, or _db_unreadable would blame the trial database
-        raise HTTPException(500, "The saved example is missing from the project folder.") from e
+    saved = _saved_report(tag)
     counts = data.trial_counts(live.db) if live.readable else None
     return {"source": "saved", "tag": saved.get("tag"), "computed_at": None, "notice": saved_notice(live.problem),
             "report": saved, "view": build_view(saved, counts)}
+
+
+@router.get("/api/what-if", response_model=schemas.WhatIf)
+def what_if_answer(source: schemas.Source, check: schemas.Check, low: float, high: float,
+                   tag: str | None = None) -> dict:
+    """What one check would say with other cutoffs. Words only: no report is built or changed,
+    and a live report must already be in memory (the page has just shown it)."""
+    if source == "saved":
+        shown = _saved_report(tag)
+    elif not tag:
+        raise HTTPException(400, "Say which tag the live report is for.")
+    else:
+        shown = reports.kept_report(tag)
+    if shown is None:
+        raise HTTPException(404, f"There is no live report for tag {tag} in memory. Press Refresh to build it.")
+    try:
+        return what_if(check, shown, (low, high))
+    except ValueError as e:  # written for the user to read
+        raise HTTPException(422, str(e)) from e
 
 
 @router.get("/api/ledger", response_model=schemas.Ledger)
@@ -115,6 +129,15 @@ def page() -> Response:
     if not index.is_file():
         return PlainTextResponse(NOT_BUILT, 503)
     return FileResponse(index, headers=PAGE_HEADERS)
+
+
+def _saved_report(tag: str | None) -> dict:
+    if tag:
+        raise HTTPException(400, "The saved example has its own tag, so leave tag out or use source=live.")
+    try:
+        return reports.saved_report()
+    except FileNotFoundError as e:  # said here, or _db_unreadable would blame the trial database
+        raise HTTPException(500, "The saved example is missing from the project folder.") from e
 
 
 def _live_answer(live: reports.LiveState, tag: str | None, refresh: bool) -> dict:

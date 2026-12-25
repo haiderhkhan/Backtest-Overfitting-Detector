@@ -444,7 +444,8 @@ def _files(folder):
 def test_no_request_changes_the_database(client, db):
     before = _files(db.parent)
     for url in ("/api/health", "/api/sources", "/api/report", f"/api/report?tag={OLD}&refresh=true",
-                "/api/report?source=saved", f"/api/ledger?tag={NEW}"):
+                "/api/report?source=saved", f"/api/ledger?tag={NEW}",
+                f"/api/what-if?source=live&tag={OLD}&check=dsr&low=0.1&high=0.2"):
         _get(client, url)
     assert _files(db.parent) == before  # same bytes, and no extra file next to it
 
@@ -462,7 +463,7 @@ def test_only_get_only_local_and_only_these_inputs(client):
     paths = main.app.openapi()["paths"]
     assert all(list(methods) == ["get"] for methods in paths.values())
     inputs = {p["name"] for methods in paths.values() for p in methods["get"].get("parameters", [])}
-    assert inputs == {"source", "tag", "refresh"}  # no file path can be sent
+    assert inputs == {"source", "tag", "refresh", "check", "low", "high"}  # no file path can be sent
     assert client.post("/api/report").status_code == 405
     assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
     assert client.get("/docs").status_code == client.get("/redoc").status_code == 404  # they load outside scripts

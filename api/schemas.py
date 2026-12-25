@@ -7,6 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 
 Source = Literal["live", "saved"]
+Check = Literal["dsr", "pbo", "decay_ratio"]
 
 
 class Shape(BaseModel):
@@ -65,6 +66,20 @@ class Card(Shape):
     low_evidence: bool
     low_evidence_note: str | None
     cutoffs: str
+
+
+class WhatIf(Shape):
+    """One block of sliders. In a report: its own cutoffs. From /api/what-if: the reader's."""
+    name: str
+    title: str
+    reason: str | None  # why there is nothing to compare, if so
+    value_text: str
+    low: float  # the two cutoffs, lowest first
+    high: float
+    low_label: str
+    high_label: str
+    caption: str
+    line: str | None  # what these cutoffs would say; None = nothing moved
 
 
 class LabelledValue(Shape):
@@ -160,6 +175,7 @@ class View(Shape):
     alerts: list[str]
     cards: list[Card]
     live_notes: list[str]
+    what_if: list[WhatIf]
     context: list[LabelledValue]
     overview: Overview
     dsr: DsrTab

@@ -264,6 +264,44 @@
     "DSR counts 256 trials in this tag. The log holds 357 trials in total (258 different settings), so 256 may understate how much was tried.",
     "Data warnings and skipped-config warnings are not available in live mode, because the trial log does not store them. Seeing none here does not mean there were none."
    ],
+   "what_if": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "reason": null,
+     "value_text": "0.0110",
+     "low": 0.5,
+     "high": 0.95,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.95 · yellow ≥ 0.50 · red < 0.50",
+     "line": null
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "reason": null,
+     "value_text": "0.4927",
+     "low": 0.2,
+     "high": 0.4,
+     "low_label": "Green cutoff, between PASS and WARN",
+     "high_label": "Yellow cutoff, between WARN and FAIL",
+     "caption": "green < 0.20 · yellow ≤ 0.40 · red > 0.40",
+     "line": null
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "reason": null,
+     "value_text": "0.6333",
+     "low": 0.4,
+     "high": 0.7,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.70 · yellow ≥ 0.40 · red < 0.40",
+     "line": null
+    }
+   ],
    "context": [
     {
      "label": "Trials counted in DSR (raw N)",
@@ -759,6 +797,44 @@
     "DSR counts 256 trials in this tag. The log holds 357 trials in total (258 different settings), so 256 may understate how much was tried.",
     "Data warnings and skipped-config warnings are not available in live mode, because the trial log does not store them. Seeing none here does not mean there were none."
    ],
+   "what_if": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "reason": null,
+     "value_text": "0.9900",
+     "low": 0.5,
+     "high": 0.95,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.95 · yellow ≥ 0.50 · red < 0.50",
+     "line": null
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "reason": null,
+     "value_text": "0.0500",
+     "low": 0.2,
+     "high": 0.4,
+     "low_label": "Green cutoff, between PASS and WARN",
+     "high_label": "Yellow cutoff, between WARN and FAIL",
+     "caption": "green < 0.20 · yellow ≤ 0.40 · red > 0.40",
+     "line": null
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "reason": "No number in the report (null or NaN), so there is no grade.",
+     "value_text": "n/a",
+     "low": 0.4,
+     "high": 0.7,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.70 · yellow ≥ 0.40 · red < 0.40",
+     "line": null
+    }
+   ],
    "context": [
     {
      "label": "Trials counted in DSR (raw N)",
@@ -1116,6 +1192,44 @@
     }
    ],
    "live_notes": [],
+   "what_if": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "reason": null,
+     "value_text": "0.0110",
+     "low": 0.5,
+     "high": 0.95,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.95 · yellow ≥ 0.50 · red < 0.50",
+     "line": null
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "reason": null,
+     "value_text": "0.4927",
+     "low": 0.2,
+     "high": 0.4,
+     "low_label": "Green cutoff, between PASS and WARN",
+     "high_label": "Yellow cutoff, between WARN and FAIL",
+     "caption": "green < 0.20 · yellow ≤ 0.40 · red > 0.40",
+     "line": null
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "reason": null,
+     "value_text": "0.6333",
+     "low": 0.4,
+     "high": 0.7,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.70 · yellow ≥ 0.40 · red < 0.40",
+     "line": null
+    }
+   ],
    "context": [
     {
      "label": "Trials counted in DSR (raw N)",
@@ -1496,6 +1610,18 @@
    "footer": "These numbers are upper bounds. See [docs/LIMITATIONS.md](https://github.com/haiderhkhan/Backtest-Overfitting-Detector/blob/main/docs/LIMITATIONS.md)."
   }
  },
+ "what_if": {
+  "name": "dsr",
+  "title": "Deflated Sharpe Ratio",
+  "reason": null,
+  "value_text": "0.0110",
+  "low": 0.0,
+  "high": 0.01,
+  "low_label": "Yellow cutoff, between WARN and FAIL",
+  "high_label": "Green cutoff, between PASS and WARN",
+  "caption": "green > 0.01 · yellow ≥ 0.00 · red < 0.00",
+  "line": "with your cutoffs this would read: PASS"
+ },
  "ledger": {
   "tag": "psx_momentum_v3_kse100_liquid_starter_2026-10-04",
   "trials_per_tag": [
@@ -1849,6 +1975,44 @@
     }
    ],
    "live_notes": [],
+   "what_if": [
+    {
+     "name": "dsr",
+     "title": "Deflated Sharpe Ratio",
+     "reason": null,
+     "value_text": "0.0110",
+     "low": 0.5,
+     "high": 0.95,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.95 · yellow ≥ 0.50 · red < 0.50",
+     "line": null
+    },
+    {
+     "name": "pbo",
+     "title": "Probability of Backtest Overfitting",
+     "reason": null,
+     "value_text": "0.4927",
+     "low": 0.2,
+     "high": 0.4,
+     "low_label": "Green cutoff, between PASS and WARN",
+     "high_label": "Yellow cutoff, between WARN and FAIL",
+     "caption": "green < 0.20 · yellow ≤ 0.40 · red > 0.40",
+     "line": null
+    },
+    {
+     "name": "decay_ratio",
+     "title": "Walk-Forward Decay Ratio",
+     "reason": null,
+     "value_text": "0.6333",
+     "low": 0.4,
+     "high": 0.7,
+     "low_label": "Yellow cutoff, between WARN and FAIL",
+     "high_label": "Green cutoff, between PASS and WARN",
+     "caption": "green > 0.70 · yellow ≥ 0.40 · red < 0.40",
+     "line": null
+    }
+   ],
    "context": [
     {
      "label": "Trials counted in DSR (raw N)",

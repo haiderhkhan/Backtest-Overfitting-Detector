@@ -96,5 +96,11 @@ def live_report(db: Path, tag: str, refresh: bool = False) -> Build:
         return build
 
 
+def kept_report(tag: str) -> dict | None:
+    """The report already in memory for a tag. Never builds one and never opens the database."""
+    kept = _builds.get((str(db_path()), tag))
+    return kept and kept.report
+
+
 def saved_report() -> dict:
     return clean(json.loads(SAVED_REPORT.read_text(encoding="utf-8")))

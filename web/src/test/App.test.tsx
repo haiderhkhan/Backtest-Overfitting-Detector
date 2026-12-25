@@ -2,11 +2,11 @@
  *  api/tests/test_web_examples.py). Expected values come from the saved report
  *  file itself, so a wrong number on the page cannot hide behind a wrong answer. */
 
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import savedFile from '../../../dashboard/tests/fixtures/v5_report_16.json'
-import type { Ledger, Report, Sources } from '../api'
+import type { Ledger, Report, Sources, WhatIfBlock } from '../api'
 import App from '../App'
 import { CrashNote } from '../components/ui'
 import examples from './api_examples.json'
@@ -19,6 +19,7 @@ const missingValue: Report = examples.missing_value
 const saved: Report = examples.saved
 const savedNoDb: Report = examples.saved_no_db
 const ledger: Ledger = examples.ledger
+const whatIf: WhatIfBlock = examples.what_if
 
 const NEWEST = sources.tags[0].tag
 const OLDER = sources.tags[1].tag
@@ -43,6 +44,7 @@ const LIVE: [string, unknown][] = [
   [`/api/report?source=live&tag=${OLDER}`, missingValue],
   ['/api/report?source=live', live],
   ['/api/ledger', ledger],
+  ['/api/what-if', whatIf],
 ]
 const NO_DB: [string, unknown][] = [
   ['/api/sources', sourcesNoDb],
@@ -289,6 +291,114 @@ test('refresh builds again once, and the old report stays until the new one is t
   finish({ ...live, view: { ...live.view, verdict: { ...live.view.verdict, label: 'PASS', grade: 'green' } } })
   expect(await screen.findByRole('region', { name: 'PASS' })).toBeVisible()
   expect(asked.filter((url) => url.includes('refresh=true'))).toHaveLength(1)
+})
+
+// --- what if: the sliders ---
+
+const block = (name: RegExp) => within(screen.getByRole('region', { name: /What if/ })).getByRole('article', { name })
+const slider = (box: HTMLElement, name: RegExp) => within(box).getByRole('slider', { name })
+const move = (input: HTMLElement, to: number) => fireEvent.change(input, { target: { value: String(to) } })
+const whatIfs = (asked: string[]) => asked.filter((url) => url.startsWith('/api/what-if'))
+
+test('the sliders start at the cutoffs of the report, and nothing is asked before they move', async () => {
+  const asked = serve(LIVE)
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  const { dsr, pbo } = savedFile.thresholds
+  expect(slider(block(/DSR/), /Green/)).toHaveValue(String(dsr.green))
+  expect(slider(block(/DSR/), /Yellow/)).toHaveValue(String(dsr.yellow))
+  expect(slider(block(/PBO/), /Green/)).toHaveValue(String(pbo.green))
+  expect(screen.getAllByText('These are the report’s own cutoffs.')).toHaveLength(3)
+  expect(screen.getByText(/What-if only. The verdict above does not change./)).toBeVisible()
+  await new Promise((r) => setTimeout(r, 300))
+  expect(whatIfs(asked)).toEqual([])
+})
+
+test('two sliders can meet but never cross, whichever way is better', async () => {
+  serve(LIVE)
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  const [dsr, pbo] = [block(/DSR/), block(/PBO/)]
+  move(slider(dsr, /Yellow/), 0.99) // above green
+  expect(slider(dsr, /Yellow/)).toHaveValue('0.95')
+  move(slider(dsr, /Green/), 0.1) // below yellow
+  expect(slider(dsr, /Green/)).toHaveValue('0.95')
+  move(slider(pbo, /Green/), 0.9) // lower is better here, so green is the low one
+  expect(slider(pbo, /Green/)).toHaveValue('0.4')
+  move(slider(pbo, /Yellow/), 0)
+  expect(slider(pbo, /Yellow/)).toHaveValue('0.4')
+})
+
+test('a drag is one request, and the verdict, the cards and the other blocks stay the same', async () => {
+  const asked = serve(LIVE)
+  render(<App />)
+  const banner = await screen.findByRole('region', { name: 'FAIL' })
+  const cards = screen.getByRole('region', { name: 'The three checks' })
+  const before = [banner.innerHTML, cards.innerHTML, block(/PBO/).innerHTML]
+  for (const to of [0.4, 0.3, 0.2, 0.1, 0]) move(slider(block(/DSR/), /Yellow/), to)
+  expect(await within(block(/DSR/)).findByText(whatIf.line!)).toBeVisible()
+  expect(whatIf.line).toBe('with your cutoffs this would read: PASS')
+  expect(whatIfs(asked)).toEqual([`/api/what-if?source=live&check=dsr&low=0&high=0.95&tag=${NEWEST}`])
+  expect([banner.innerHTML, cards.innerHTML, block(/PBO/).innerHTML]).toEqual(before)
+})
+
+test('reset puts every slider back, and so does another source', async () => {
+  serve(LIVE)
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  const isBack = () => {
+    expect(slider(block(/DSR/), /Yellow/)).toHaveValue('0.5')
+    expect(slider(block(/Decay/), /Green/)).toHaveValue('0.7')
+    expect(screen.getAllByText('These are the report’s own cutoffs.')).toHaveLength(3)
+  }
+  const moveTwo = async () => {
+    move(slider(block(/DSR/), /Yellow/), 0.1)
+    move(slider(block(/Decay/), /Green/), 0.9)
+    await waitFor(() => expect(screen.getAllByText(whatIf.line!)).toHaveLength(2))
+  }
+  await moveTwo()
+  await userEvent.click(screen.getByRole('button', { name: 'Reset to the report’s cutoffs' }))
+  isBack()
+  await moveTwo()
+  await userEvent.click(screen.getByRole('radio', { name: 'Saved example' }))
+  await screen.findByText(/This is a saved example, not a live report/)
+  isBack()
+})
+
+test('a late what-if answer for old cutoffs is thrown away', async () => {
+  let finish = (_: WhatIfBlock) => {}
+  const old = new Promise<WhatIfBlock>((r) => (finish = r))
+  const asked = serve([['/api/what-if?source=live&check=dsr&low=0.1', old], ...LIVE])
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  move(slider(block(/DSR/), /Yellow/), 0.1)
+  await waitFor(() => expect(whatIfs(asked)).toHaveLength(1))
+  move(slider(block(/DSR/), /Yellow/), 0.2)
+  expect(await within(block(/DSR/)).findByText(whatIf.line!)).toBeVisible()
+  await act(async () => finish({ ...whatIf, line: 'an old answer' }))
+  expect(screen.queryByText('an old answer')).not.toBeInTheDocument()
+  expect(within(block(/DSR/)).getByText(whatIf.line!)).toBeVisible()
+})
+
+test('a refused what-if shows the reason in its own block only', async () => {
+  const detail = 'There is no live report for this tag in memory.'
+  serve([['/api/what-if', Response.json({ detail }, { status: 404 })], ...LIVE])
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  move(slider(block(/DSR/), /Yellow/), 0.1)
+  expect(await within(block(/DSR/)).findByText(detail)).toBeVisible()
+  expect(screen.getByRole('region', { name: 'FAIL' })).toBeVisible()
+})
+
+test('a check without a number shows the reason and no sliders', async () => {
+  serve(LIVE)
+  render(<App />)
+  await userEvent.selectOptions(await screen.findByRole('combobox'), OLDER)
+  await waitFor(() => expect(screen.getByText(/^Computed/)).toHaveTextContent(OLDER))
+  const box = block(/Decay/)
+  expect(within(box).getByText(/No number in the report/)).toBeVisible()
+  expect(within(box).queryByRole('slider')).not.toBeInTheDocument()
+  expect(within(block(/DSR/)).getAllByRole('slider')).toHaveLength(2)
 })
 
 // --- tabs ---

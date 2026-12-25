@@ -92,7 +92,7 @@ function ReportWords({ text }: { text: string }) {
 }
 
 /** "Deflated Sharpe Ratio (DSR)" */
-function fullTitle(name: string, title: string): string {
+export function fullTitle(name: string, title: string): string {
   const short = CARD_HELP[name]?.short
   return short ? `${title} (${short})` : title
 }
