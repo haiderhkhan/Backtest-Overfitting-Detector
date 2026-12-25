@@ -53,6 +53,33 @@ def lambda_bins(lambdas: list[float], width: float = LAMBDA_BIN_WIDTH) -> list[d
     ]
 
 
+MAX_SHARPE_BINS = 20  # one more when both ends stick out over a round number
+ONE_VALUE_WIDTH = 0.1  # when every Sharpe is the same there is no spread to divide
+
+
+def _round_width(spread: float) -> float:
+    """The smallest of 1, 2 or 5 times a power of ten that needs at most MAX_SHARPE_BINS bins."""
+    if spread <= 0:
+        return ONE_VALUE_WIDTH
+    least = spread / MAX_SHARPE_BINS
+    power = 10.0 ** math.floor(math.log10(least))
+    return next(m * power for m in (1, 2, 5, 10) if m * power >= least)
+
+
+def sharpe_bins(sharpes: list[float]) -> list[dict]:
+    """Histogram of finite Sharpes on round edges, empty bins kept. Bins are
+    [start, end). `best` marks the one that holds the highest Sharpe."""
+    if not sharpes:
+        return []
+    width = _round_width(max(sharpes) - min(sharpes))
+    ks = [math.floor(round(s / width, 9)) for s in sharpes]  # rounded: 0.3 / 0.1 is 2.9999999999999996
+    counts = Counter(ks)
+    return [
+        {"start": round(k * width, 10), "end": round((k + 1) * width, 10), "count": counts[k], "best": k == max(ks)}
+        for k in range(min(ks), max(ks) + 1)
+    ]
+
+
 def fold_chart_rows(folds: list[dict]) -> list[dict]:
     """Long-format rows for an IS vs OOS Sharpe bar pair per fold. A
     missing or NaN Sharpe is left out of the chart, never drawn as 0."""

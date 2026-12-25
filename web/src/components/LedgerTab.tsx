@@ -1,5 +1,7 @@
-import { useJson, type Ledger, type LedgerLink, type Trial } from '../api'
-import { fixed, Note } from './ui'
+import { useJson, type Ledger, type LedgerLink, type SharpeHistogram, type Trial } from '../api'
+import { CHART_HELP, LUCK_LINE } from '../content'
+import { SharpeChart } from './charts'
+import { BinTable, fixed, HowToRead, Note } from './ui'
 
 interface Column {
   key: keyof Trial
@@ -81,6 +83,9 @@ function LedgerTables({ ledger, sort, onSort }: { ledger: Ledger } & SortProps) 
       {ledger.notes.map((note) => (
         <Note key={note}>{note}</Note>
       ))}
+      <SharpeSpread histogram={ledger.histogram} />
+
+      <h3>Every trial</h3>
       {ledger.trials.length > 0 ? (
         <TrialTable trials={ledger.trials} sort={sort} onSort={onSort} />
       ) : (
@@ -107,6 +112,39 @@ function LedgerTables({ ledger, sort, onSort }: { ledger: Ledger } & SortProps) 
           </tbody>
         </table>
       </div>
+    </>
+  )
+}
+
+/** How all the tries did, not only the winner. */
+function SharpeSpread({ histogram }: { histogram: SharpeHistogram }) {
+  const { unit, bins, best_text, missing_text, message } = histogram
+  return (
+    <>
+      <h3>The Sharpe of every trial{unit && ` (${unit})`}</h3>
+      <p className="lead">{LUCK_LINE}</p>
+      {message ? (
+        <Note tone="info">{message}</Note>
+      ) : (
+        <>
+          <HowToRead>{CHART_HELP.ledger}</HowToRead>
+          <p>
+            <strong>{best_text}</strong>
+          </p>
+          <SharpeChart histogram={histogram} />
+        </>
+      )}
+      {missing_text && <p className="fine">{missing_text}</p>}
+      {!message && (
+        <BinTable
+          label="Number of trials per Sharpe range"
+          axis="Sharpe"
+          counted="Trials"
+          bins={bins}
+          last="Note"
+          describe={(bin) => (bin.best ? 'holds the highest Sharpe' : '')}
+        />
+      )}
     </>
   )
 }

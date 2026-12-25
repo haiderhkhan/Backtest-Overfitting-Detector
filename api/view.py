@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from dashboard import formatting as f
-from dashboard.charts import dsr_chart_data, fold_chart_rows, lambda_bins
+from dashboard.charts import dsr_chart_data, fold_chart_rows, lambda_bins, sharpe_bins
 
 METRICS = ("dsr", "pbo", "decay_ratio")  # card order, same as the Streamlit panel
 
@@ -83,12 +83,17 @@ def what_if(name: str, report: dict, low_high: tuple[float, float] | None = None
         raise ValueError(f"The cutoffs are in the wrong order: low ({low:g}) is above high ({high:g}).")
     picked = {**thresholds, name: f.band_from_range(name, (low, high))}
     reason = f.card_model(name, metric)["reason"]
+    value = None if reason else metric["value"]
+    beyond = "" if value is None or 0 <= value <= 1 else " (below 0)" if value < 0 else " (above 1)"
+    zones = ("red", "yellow", "green") if f.HIGHER_IS_BETTER[name] else ("green", "yellow", "red")
     low_label, high_label = f.slider_range(name, _CUTOFF_LABELS)  # PBO is the other way round
     return {
         "name": name,
         "title": f.metric_title(name),
         "reason": reason,  # set when there is no number to compare with
-        "value_text": f.format_value(metric.get("value"), 4),  # finer than a slider step, so it never looks on the line
+        "value_text": f.format_value(value, 4) + beyond,  # finer than a slider step, so it never looks on the line
+        "marker": None if value is None else min(max(value, 0.0), 1.0),  # a number off the strip sits at its edge
+        "zones": [{"grade": g, "word": f.grade_word(g)} for g in zones],  # from left to right
         "low": low,
         "high": high,
         "low_label": low_label,
@@ -115,6 +120,27 @@ def ledger_notes(trials: pd.DataFrame) -> list[str]:
     if n_bad:
         notes.append(f"{n_bad} trials have unreadable params (see the params_error column).")
     return notes
+
+
+def sharpe_histogram(trials: pd.DataFrame) -> dict:
+    """The Sharpe of EVERY trial in one ledger (from data.load_ledger), in bins, best one
+    marked. The unit is the log's own `sharpe_basis`; two units never share a chart."""
+    chart = {"unit": None, "bins": [], "best": None, "best_text": None, "missing_text": None, "message": None}
+    if trials.empty:
+        return {**chart, "message": "There are no trials to draw."}
+    drawable = trials[np.isfinite(trials["sharpe_ratio"].astype(float))]
+    missing = len(trials) - len(drawable)
+    chart["missing_text"] = (f"{missing} of {len(trials)} trials had no Sharpe, so they are not in the chart." if missing
+                             else f"All {len(trials)} trials have a Sharpe, so none is left out.")
+    if drawable.empty:
+        return {**chart, "message": "No trial under this tag has a Sharpe, so there is no chart."}
+    units = sorted(drawable["sharpe_basis"].unique())
+    if len(units) > 1:
+        return {**chart, "message": f"The Sharpes under this tag are in different units ({', '.join(units)}). "
+                                    "They cannot be compared, so there is no chart."}
+    sharpes = [float(s) for s in drawable["sharpe_ratio"]]
+    return {**chart, "unit": units[0], "bins": sharpe_bins(sharpes), "best": max(sharpes),
+            "best_text": f"Highest Sharpe: {max(sharpes):.2f} {units[0]}"}
 
 
 def _card(name: str, report: dict) -> dict:

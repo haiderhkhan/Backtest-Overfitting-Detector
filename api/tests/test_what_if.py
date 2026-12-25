@@ -38,6 +38,21 @@ def test_the_labels_name_the_right_slider():
         assert block["low_label"].startswith(low) and not block["high_label"].startswith(low)
 
 
+@pytest.mark.parametrize("decay, marker, text", [
+    (0.9, 0.9, "0.9000"), (0.0, 0.0, "0.0000"), (1.0, 1.0, "1.0000"),
+    (-0.51, 0.0, "-0.5100 (below 0)"), (1.15, 1.0, "1.1500 (above 1)"), (None, None, "n/a"),
+])
+def test_a_number_off_the_strip_sits_at_the_edge_with_its_true_value(decay, marker, text):
+    block = view.what_if("decay_ratio", _report(decay=decay))
+    assert (block["marker"], block["value_text"]) == (marker, text)
+
+
+def test_the_zones_run_from_left_to_right():
+    words = {name: [z["word"] for z in view.what_if(name, _report())["zones"]] for name in view.METRICS}
+    assert words == {"dsr": ["FAIL", "WARN", "PASS"], "pbo": ["PASS", "WARN", "FAIL"],
+                     "decay_ratio": ["FAIL", "WARN", "PASS"]}
+
+
 # dsr 0.99, pbo 0.05, decay 0.9 in _report()
 @pytest.mark.parametrize("name, cutoffs, word", [
     ("dsr", (0.10, 0.98), "PASS"), ("dsr", (0.50, 1.0), "WARN"), ("dsr", (1.0, 1.0), "FAIL"),

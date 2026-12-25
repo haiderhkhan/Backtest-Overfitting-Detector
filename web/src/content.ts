@@ -38,6 +38,15 @@ export const CARD_HELP: Record<string, { short?: string; question: string; meani
   },
 }
 
+/** "How to read this": one line under the heading of every chart. */
+export const CHART_HELP = {
+  dsr: 'The second bar is what the luckiest of all those tries would reach with no skill at all. If the winner’s bar is shorter, luck alone could explain it.',
+  pbo: 'Every bar counts splits. Left of the 0 line, the winner did worse than the middle strategy. The more bars on the left, the worse.',
+  walk: 'Each pair is one stretch of time (grey) and the window right after it (blue). Blue about as high as grey, or higher, is good. Blue far below grey is bad. This is not a test on unseen data, because the winner was picked on the full history.',
+  ledger: 'Every bar counts trials. The further right, the better they looked. The dashed line is the highest one, the one we would pick.',
+}
+export const LUCK_LINE = 'The best of many tries looks good partly by luck.'
+
 export const STEPS = [
   {
     title: 'Log every try',

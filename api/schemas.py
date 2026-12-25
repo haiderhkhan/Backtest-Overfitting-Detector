@@ -68,12 +68,19 @@ class Card(Shape):
     cutoffs: str
 
 
+class Zone(Shape):
+    grade: str
+    word: str
+
+
 class WhatIf(Shape):
     """One block of sliders. In a report: its own cutoffs. From /api/what-if: the reader's."""
     name: str
     title: str
     reason: str | None  # why there is nothing to compare, if so
     value_text: str
+    marker: float | None  # where the number sits on the 0 to 1 strip
+    zones: list[Zone]  # from left to right
     low: float  # the two cutoffs, lowest first
     high: float
     low_label: str
@@ -217,8 +224,25 @@ class Trial(Shape):
     params_error: str | None
 
 
+class SharpeBin(Shape):
+    start: float
+    end: float
+    count: int
+    best: bool
+
+
+class SharpeHistogram(Shape):
+    unit: str | None  # from sharpe_basis
+    bins: list[SharpeBin]
+    best: float | None
+    best_text: str | None
+    missing_text: str | None  # how many trials had no Sharpe
+    message: str | None  # why there is no chart, if so
+
+
 class Ledger(Shape):
     tag: str
     trials_per_tag: list[TagCount]
     notes: list[str]
+    histogram: SharpeHistogram
     trials: list[Trial]  # best Sharpe first

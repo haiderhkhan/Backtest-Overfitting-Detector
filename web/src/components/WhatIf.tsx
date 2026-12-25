@@ -1,10 +1,10 @@
 /** "What if the cutoffs were different?" The reader moves the cutoffs and the server says what
  *  each check would then read. Nothing here goes back into the report, the verdict or the cards. */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useJson, whatIfUrl, type Report, type WhatIfBlock } from '../api'
 import { fullTitle } from './Summary'
-import { Note } from './ui'
+import { Icon, Note } from './ui'
 
 const PAUSE = 200 // ms without movement before the server is asked, so a drag is one request
 
@@ -52,9 +52,7 @@ function Block({ start, report }: { start: WhatIfBlock; report: Report }) {
         <Note>{start.reason}</Note>
       ) : (
         <>
-          <p>
-            The report’s number: <strong>{start.value_text}</strong>
-          </p>
+          <Strip block={start} low={low} high={high} />
           <Slider label={start.low_label} value={low} onChange={(value) => setLow(Math.min(value, high))} />
           <Slider label={start.high_label} value={high} onChange={(value) => setHigh(Math.max(value, low))} />
           <output className="answer" aria-busy={hasMoved && !answer && !problem}>
@@ -70,6 +68,38 @@ function Block({ start, report }: { start: WhatIfBlock; report: Report }) {
         </>
       )}
     </article>
+  )
+}
+
+/** The three zones between 0 and 1, and where the report's number sits. The zones only follow
+ *  the sliders: which word applies is for the server to say. */
+function Strip({ block, low, high }: { block: WhatIfBlock; low: number; high: number }) {
+  const sizes = [low, high - low, 1 - high]
+  const ranges = [`below ${low.toFixed(2)}`, `${low.toFixed(2)} to ${high.toFixed(2)}`, `above ${high.toFixed(2)}`]
+  return (
+    <figure className="strip" style={{ '--at': block.marker } as CSSProperties}>
+      <p className="marker-text">
+        This report: <strong>{block.value_text}</strong>
+      </p>
+      <div className="zones" aria-hidden="true">
+        {block.zones.map((zone, i) => (
+          <span key={zone.grade} className={zone.grade} style={{ width: `${sizes[i] * 100}%` }}>
+            <i>{zone.word}</i>
+          </span>
+        ))}
+        <b className="marker" />
+      </div>
+      <ul className="zone-key">
+        {block.zones.map((zone, i) => (
+          <li key={zone.grade} className={zone.grade}>
+            <Icon name={zone.grade} />
+            <span>
+              <strong>{zone.word}</strong> {ranges[i]}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
   )
 }
 

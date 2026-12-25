@@ -1,8 +1,9 @@
 /** One tab per check: the details behind each card. */
 
-import type { Card, DsrDetails, LambdaBin, PboDetails, WalkForwardDetails } from '../api'
+import type { Card, DsrDetails, PboDetails, WalkForwardDetails } from '../api'
+import { CHART_HELP } from '../content'
 import { DsrChart, FoldChart, LambdaChart } from './charts'
-import { fixed, Icon, Note } from './ui'
+import { BinTable, fixed, HowToRead, Icon, Note } from './ui'
 
 export function DsrTab({ dsr }: { dsr: DsrDetails }) {
   const { chart } = dsr
@@ -23,7 +24,12 @@ export function DsrTab({ dsr }: { dsr: DsrDetails }) {
 
       <h3>Winner’s Sharpe vs the luck-only bar ({chart.unit})</h3>
       {chart.note && <Note tone="info">{chart.note}</Note>}
-      {chart.rows.length > 0 && <DsrChart rows={chart.rows} unit={chart.unit} />}
+      {chart.rows.length > 0 && (
+        <>
+          <HowToRead>{CHART_HELP.dsr}</HowToRead>
+          <DsrChart rows={chart.rows} unit={chart.unit} />
+        </>
+      )}
       {dsr.gap_text && <p className="fine">{dsr.gap_text}</p>}
     </>
   )
@@ -44,16 +50,25 @@ export function PboTab({ pbo, card }: { pbo: PboDetails; card: Card }) {
           {pbo.bins.length > 0 ? (
             <>
               <p className="fine">
-                λ (lambda) is the winner’s rank on unseen data, turned into one number for each split. Below 0, the
-                winner did worse than the middle strategy.
+                λ (lambda) is the winner’s rank on unseen data, turned into one number for each split.
               </p>
+              <HowToRead>{CHART_HELP.pbo}</HowToRead>
               <LambdaChart bins={pbo.bins} />
             </>
           ) : (
             <p>No lambda values in the report.</p>
           )}
           {pbo.bound_caption && <p className="fine">{pbo.bound_caption}</p>}
-          {pbo.bins.length > 0 && <LambdaTable bins={pbo.bins} />}
+          {pbo.bins.length > 0 && (
+            <BinTable
+              label="Number of splits per lambda range"
+              axis="λ"
+              counted="Splits"
+              bins={pbo.bins}
+              last="Winner on unseen data"
+              describe={(bin) => (bin.worse ? 'below the median' : 'at or above the median')}
+            />
+          )}
         </>
       )}
     </>
@@ -106,6 +121,7 @@ export function WalkForwardTab({ walk, card }: { walk: WalkForwardDetails; card:
       {walk.chart.length > 0 && (
         <>
           <h3>In-sample vs out-of-sample Sharpe per fold ({walk.sharpe_unit})</h3>
+          <HowToRead>{CHART_HELP.walk}</HowToRead>
           <FoldChart rows={walk.chart} unit={walk.sharpe_unit} />
         </>
       )}
@@ -138,35 +154,4 @@ function foldCell(column: string, value: string | number | null): string | numbe
   if (value === null) return 'n/a'
   if (typeof value === 'string' || column === 'Fold') return value
   return fixed(value, column.includes('drawdown') ? 3 : 2)
-}
-
-/** The chart in numbers, for anyone who cannot see it or wants to check it. */
-function LambdaTable({ bins }: { bins: LambdaBin[] }) {
-  return (
-    <details>
-      <summary>The same chart as a table</summary>
-      <div className="scroll" role="region" aria-label="Number of splits per lambda range" tabIndex={0}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">λ from</th>
-              <th scope="col">λ to</th>
-              <th scope="col">Splits</th>
-              <th scope="col">Winner on unseen data</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bins.map((bin) => (
-              <tr key={bin.start}>
-                <td>{bin.start}</td>
-                <td>{bin.end}</td>
-                <td>{bin.count}</td>
-                <td>{bin.worse ? 'below the median' : 'at or above the median'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  )
 }

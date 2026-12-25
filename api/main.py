@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 
 from api import reports, schemas
-from api.view import build_view, clean, ledger_notes, saved_notice, what_if
+from api.view import build_view, clean, ledger_notes, saved_notice, sharpe_histogram, what_if
 from dashboard import data
 from dashboard.formatting import coverage_text, hidden_tags_line
 
@@ -119,6 +119,7 @@ def ledger(tag: str) -> dict:
         "tag": tag,
         "trials_per_tag": [{"tag": t, "trials": n} for t, n in counts.items()],
         "notes": ledger_notes(trials),
+        "histogram": sharpe_histogram(trials),
         "trials": clean(trials.to_dict("records")),
     }
 

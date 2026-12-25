@@ -1,4 +1,4 @@
-/** The three charts. The API sends finished rows; nothing is worked out here.
+/** The charts. The API sends finished rows; nothing is worked out here.
  *  Colours come from styles.css, and every chart has its numbers next to it as text or a table. */
 
 import type { ReactElement } from 'react'
@@ -16,13 +16,14 @@ import {
   YAxis,
   type BarShapeProps,
 } from 'recharts'
-import type { DsrDetails, FoldBar, LambdaBin } from '../api'
+import type { DsrDetails, FoldBar, LambdaBin, SharpeHistogram } from '../api'
 
 const MAIN = 'var(--chart-main)'
 const QUIET = 'var(--chart-quiet)'
 const BAD = 'var(--chart-bad)'
 const TEXT = { fill: 'var(--ink-2)', fontSize: 13 }
 const HOVER = { fill: 'var(--wash)' }
+const INK = { color: 'var(--ink)' } // words in a tooltip never wear the colour of a bar
 const TOP_CORNERS: [number, number, number, number] = [4, 4, 0, 0]
 
 /** Fills the width it gets. The first size only counts until the real one is measured. */
@@ -49,7 +50,7 @@ export function DsrChart({ rows, unit }: { rows: DsrDetails['chart']['rows']; un
         <CartesianGrid horizontal={false} stroke="var(--line)" />
         <XAxis type="number" tick={TEXT} stroke="var(--line)" />
         <YAxis type="category" dataKey="bar" width={140} tick={TEXT} stroke="var(--line)" />
-        <Tooltip cursor={HOVER} formatter={(value) => [`${Number(value).toFixed(2)} ${unit}`, 'Sharpe']} />
+        <Tooltip cursor={HOVER} itemStyle={INK} formatter={(value) => [`${Number(value).toFixed(2)} ${unit}`, 'Sharpe']} />
         <Bar
           dataKey="sharpe"
           barSize={24}
@@ -64,23 +65,35 @@ export function DsrChart({ rows, unit }: { rows: DsrDetails['chart']['rows']; un
   )
 }
 
-/** 0 is always the edge of a bar, so each bar is wholly on one side of it. */
-export function LambdaChart({ bins }: { bins: LambdaBin[] }) {
+interface Bin {
+  start: number
+  end: number
+  count: number
+}
+
+interface HistogramProps<T extends Bin> {
+  label: string
+  bins: T[]
+  isMarked: (bin: T) => boolean
+  marked: { name: string; color: string }
+  others: string // the name of the bars that are not marked
+  axis: string // what the ranges are
+  counted: string // what the bars count
+  line: ReactElement
+}
+
+/** Bars that touch, one per range. Marked bars have their own colour and their own name in the legend. */
+function Histogram<T extends Bin>({ label, bins, isMarked, marked, others, axis, counted, line }: HistogramProps<T>) {
   const rows = bins.map((bin) => ({
     ...bin,
     middle: (bin.start + bin.end) / 2,
-    below: bin.worse ? bin.count : 0,
-    above: bin.worse ? 0 : bin.count,
+    marked: isMarked(bin) ? bin.count : 0,
+    others: isMarked(bin) ? 0 : bin.count,
   }))
   const edges = [...bins.map((bin) => bin.start), bins[bins.length - 1].end]
   return (
     <Frame height={320}>
-      <BarChart
-        aria-label="Bar chart: number of splits for each range of lambda"
-        data={rows}
-        barCategoryGap={1}
-        margin={{ top: 8, bottom: 20 }}
-      >
+      <BarChart aria-label={label} data={rows} barCategoryGap={1} margin={{ top: 8, right: 16, bottom: 20 }}>
         <CartesianGrid vertical={false} stroke="var(--line)" />
         <XAxis
           type="number"
@@ -89,20 +102,58 @@ export function LambdaChart({ bins }: { bins: LambdaBin[] }) {
           ticks={edges}
           tick={TEXT}
           stroke="var(--line)"
-          label={{ value: 'λ', position: 'bottom', ...TEXT }}
+          label={{ value: axis, position: 'bottom', ...TEXT }}
         />
-        <YAxis tick={TEXT} stroke="var(--line)" width={56} label={{ value: 'splits', angle: -90, position: 'insideLeft', ...TEXT }} />
+        <YAxis
+          tick={TEXT}
+          stroke="var(--line)"
+          width={56}
+          allowDecimals={false}
+          label={{ value: counted, angle: -90, position: 'insideLeft', ...TEXT }}
+        />
         <Tooltip
           cursor={HOVER}
-          labelFormatter={(_, [bar]) => bar && `λ from ${bar.payload.start} to ${bar.payload.end}`}
-          formatter={(value, name) => (value ? [`${value} splits`, name] : null)}
+          itemStyle={INK}
+          labelFormatter={(_, [bar]) => bar && `${axis} from ${bar.payload.start} to ${bar.payload.end}`}
+          formatter={(value, name) => (value ? [`${value} ${counted}`, name] : null)}
         />
         <Legend verticalAlign="top" itemSorter={null} wrapperStyle={{ paddingBottom: 12 }} />
-        <Bar dataKey="below" name="Winner below the median" stackId="λ" fill={BAD} radius={TOP_CORNERS} />
-        <Bar dataKey="above" name="Winner at or above the median" stackId="λ" fill={QUIET} radius={TOP_CORNERS} />
-        <ReferenceLine x={0} stroke="var(--ink)" strokeWidth={2} />
+        <Bar dataKey="marked" name={marked.name} stackId="bins" fill={marked.color} radius={TOP_CORNERS} />
+        <Bar dataKey="others" name={others} stackId="bins" fill={QUIET} radius={TOP_CORNERS} />
+        {line}
       </BarChart>
     </Frame>
+  )
+}
+
+/** 0 is always the edge of a bar, so each bar is wholly on one side of it. */
+export function LambdaChart({ bins }: { bins: LambdaBin[] }) {
+  return (
+    <Histogram
+      label="Bar chart: number of splits for each range of lambda"
+      bins={bins}
+      isMarked={(bin) => bin.worse}
+      marked={{ name: 'Winner below the median', color: BAD }}
+      others="Winner at or above the median"
+      axis="λ"
+      counted="splits"
+      line={<ReferenceLine x={0} stroke="var(--ink)" strokeWidth={2} />}
+    />
+  )
+}
+
+export function SharpeChart({ histogram }: { histogram: SharpeHistogram }) {
+  return (
+    <Histogram
+      label={`Bar chart: number of trials for each range of Sharpe. ${histogram.best_text}`}
+      bins={histogram.bins}
+      isMarked={(bin) => bin.best}
+      marked={{ name: 'Range with the highest Sharpe', color: MAIN }}
+      others="Other trials"
+      axis={`Sharpe (${histogram.unit})`}
+      counted="trials"
+      line={<ReferenceLine x={histogram.best!} stroke="var(--ink)" strokeWidth={2} strokeDasharray="5 4" />}
+    />
   )
 }
 
@@ -131,6 +182,7 @@ export function FoldChart({ rows, unit }: { rows: FoldBar[]; unit: string }) {
         />
         <Tooltip
           cursor={HOVER}
+          itemStyle={INK}
           labelFormatter={(fold) => `Fold ${fold}`}
           formatter={(value, name) => [`${Number(value).toFixed(2)} ${unit}`, name]}
         />

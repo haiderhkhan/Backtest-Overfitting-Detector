@@ -201,6 +201,18 @@ main > .note { margin-top: 1rem; }
 /* --- what if: sliders. Plain on purpose, so they never look like the graded cards above. --- */
 .what-if { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr)); gap: var(--gap); margin-block: 1.25rem; }
 .what-if article { display: grid; align-content: start; gap: 0.75rem; min-width: 0; padding-top: 0.75rem; border-top: 1px solid var(--ink); }
+/* The strip: --at is where the number sits, 0 = left edge, 1 = right edge. */
+.strip { display: grid; gap: 0.3rem; }
+.marker-text { position: relative; left: calc(var(--at) * 100%); justify-self: start; transform: translateX(calc(var(--at) * -100%)); }
+.zones { position: relative; display: flex; height: 2.25rem; }
+.zones > span { container-type: inline-size; display: grid; place-items: center; overflow: hidden; border-bottom: 5px solid var(--edge); background: var(--tint); color: var(--tone); }
+.zones > span + span { box-shadow: inset 2px 0 var(--paper); }
+.zones i { font-size: 0.875rem; font-style: normal; font-weight: 700; }
+@container (max-width: 3rem) { .zones i { display: none; } } /* too narrow: the list below still says it */
+.marker { position: absolute; top: -0.25rem; bottom: -0.25rem; left: calc(var(--at) * (100% - 4px)); width: 4px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.zone-key { display: grid; gap: 0.15rem; padding: 0; margin-top: 0.4rem; list-style: none; font-size: 0.9375rem; }
+.zone-key li { display: flex; align-items: center; gap: 0.4rem; }
+.zone-key .icon, .zone-key strong { color: var(--tone); }
 .slider { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 0.75rem; }
 .slider span { color: var(--ink-2); font-size: 0.9375rem; }
 .slider b { font-variant-numeric: tabular-nums; }
@@ -223,7 +235,7 @@ main > .note { margin-top: 1rem; }
 .tabs button:hover { background: var(--wash); border-color: transparent; color: var(--ink); }
 .tabs [aria-selected='true'], .tabs [aria-selected='true']:hover { background: var(--accent); color: #fff; }
 
-.tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--line); border-top: 0; background: var(--surface); }
+.tab-panel { overflow-x: clip; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--line); border-top: 0; background: var(--surface); }
 .tab-panel > h3:not(:first-child) { margin-top: 1.25rem; }
 .tag { overflow-wrap: anywhere; }
 
@@ -236,6 +248,9 @@ main > .note { margin-top: 1rem; }
 
 /* --- charts: words in ink, only the marks wear the colours --- */
 .recharts-legend-item-text { color: var(--ink) !important; font-size: 0.9375rem; }
+@media (max-width: 34rem) { /* on a phone a tooltip wraps, else it is wider than the page */
+  .recharts-default-tooltip { max-width: 9rem; white-space: normal !important; font-size: 0.875rem; line-height: 1.35; }
+}
 
 /* --- tables --- */
 .scroll { overflow: auto; border: 1px solid var(--line); }

@@ -57,6 +57,8 @@ export interface WhatIfBlock {
   title: string
   reason: string | null // why there is nothing to compare, if so
   value_text: string
+  marker: number | null // where the number sits on the 0 to 1 strip
+  zones: { grade: string; word: string }[] // from left to right
   low: number // the two cutoffs, lowest first
   high: number
   low_label: string
@@ -155,10 +157,27 @@ export interface Trial {
   params_error: string | null
 }
 
+export interface SharpeBin {
+  start: number
+  end: number
+  count: number
+  best: boolean
+}
+
+export interface SharpeHistogram {
+  unit: string | null
+  bins: SharpeBin[]
+  best: number | null
+  best_text: string | null
+  missing_text: string | null
+  message: string | null // why there is no chart, if so
+}
+
 export interface Ledger {
   tag: string
   trials_per_tag: { tag: string | null; trials: number }[]
   notes: string[]
+  histogram: SharpeHistogram
   trials: Trial[]
 }
 

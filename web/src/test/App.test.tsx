@@ -314,6 +314,24 @@ test('the sliders start at the cutoffs of the report, and nothing is asked befor
   expect(whatIfs(asked)).toEqual([])
 })
 
+test('the zones of the strip move with the sliders, and the marker stays on the number of the report', async () => {
+  serve(NO_DB)
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  const strip = block(/PBO/).querySelector<HTMLElement>('.strip')!
+  const widths = () => [...strip.querySelectorAll<HTMLElement>('.zones > span')].map((z) => Math.round(parseFloat(z.style.width)))
+  const at = () => strip.style.getPropertyValue('--at')
+  const pbo = savedFile.metrics.pbo.value
+  expect(strip).toHaveTextContent(`This report: ${pbo.toFixed(4)}`)
+  expect(at()).toBe(String(pbo))
+  expect(widths()).toEqual([20, 20, 60])
+  expect(strip).toHaveTextContent('PASS below 0.20WARN 0.20 to 0.40FAIL above 0.40')
+  move(slider(block(/PBO/), /Yellow/), 0.7)
+  expect(widths()).toEqual([20, 50, 30])
+  expect(strip).toHaveTextContent('PASS below 0.20WARN 0.20 to 0.70FAIL above 0.70')
+  expect(at()).toBe(String(pbo))
+})
+
 test('two sliders can meet but never cross, whichever way is better', async () => {
   serve(LIVE)
   render(<App />)
@@ -531,6 +549,32 @@ test('without a database the ledger tab says why it is empty, and fills once the
   answers.splice(0, answers.length, ...LIVE)
   await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
   expect(await screen.findByRole('region', { name: 'All trials under this tag' })).toBeVisible()
+})
+
+test('the ledger draws the Sharpe of every trial, marks the best one and counts the missing ones', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })) // no animation
+  serve(LIVE)
+  render(<App />)
+  const panel = await openTab('Trial ledger')
+  const chart = await within(panel).findByRole('application', { name: /Highest Sharpe: 1.23 annualized/ })
+  expect(chart.querySelectorAll('.recharts-bar-rectangle path')).toHaveLength(4) // 0.41, 1.23, -0.87 and 0.9
+  expect(chart.querySelectorAll('.recharts-reference-line')).toHaveLength(1)
+  expect(panel).toHaveTextContent('The best of many tries looks good partly by luck.')
+  expect(panel).toHaveTextContent('1 of 5 trials had no Sharpe')
+  await userEvent.click(within(panel).getByText('The same chart as a table'))
+  const rows = within(within(panel).getByRole('region', { name: 'Number of trials per Sharpe range' })).getAllByRole('row')
+  expect(rows).toHaveLength(1 + ledger.histogram.bins.length)
+  expect(rows.at(-1)).toHaveTextContent('1holds the highest Sharpe')
+})
+
+test('mixed units give a message, not a chart', async () => {
+  const message = 'The Sharpes under this tag are in different units.'
+  const histogram = { ...ledger.histogram, unit: null, bins: [], best: null, best_text: null, message }
+  serve([['/api/ledger', { ...ledger, histogram }], ...LIVE])
+  render(<App />)
+  const panel = await openTab('Trial ledger')
+  expect(await within(panel).findByText(message)).toBeVisible()
+  expect(within(panel).queryByRole('application')).not.toBeInTheDocument()
 })
 
 // --- the fixed texts ---

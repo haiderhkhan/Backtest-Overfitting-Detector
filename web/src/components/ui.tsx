@@ -106,3 +106,53 @@ export function WithLink({ text }: { text: string }) {
 export function fixed(value: number | null, decimals: number): string {
   return value === null ? 'n/a' : value.toFixed(decimals)
 }
+
+/** One line in everyday words, next to a chart. */
+export function HowToRead({ children }: { children: string }) {
+  return (
+    <p>
+      <strong>How to read this:</strong> {children}
+    </p>
+  )
+}
+
+interface BinTableProps<T> {
+  label: string
+  axis: string
+  counted: string
+  bins: T[]
+  last: string // heading of the last column
+  describe: (bin: T) => string
+}
+
+/** A histogram in numbers, for anyone who cannot see it or wants to check it. */
+export function BinTable<T extends { start: number; end: number; count: number }>(props: BinTableProps<T>) {
+  const { label, axis, counted, bins, last, describe } = props
+  return (
+    <details>
+      <summary>The same chart as a table</summary>
+      <div className="scroll" role="region" aria-label={label} tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{axis} from</th>
+              <th scope="col">{axis} to</th>
+              <th scope="col">{counted}</th>
+              <th scope="col">{last}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bins.map((bin) => (
+              <tr key={bin.start}>
+                <td>{bin.start}</td>
+                <td>{bin.end}</td>
+                <td>{bin.count}</td>
+                <td>{describe(bin)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
