@@ -8,6 +8,8 @@ import { Icon, Note } from './ui'
 
 const PAUSE = 200 // ms without movement before the server is asked, so a drag is one request
 
+const REBUILT = 'This report was built again after you opened it. Press Refresh to see the new one.'
+
 export function WhatIf({ report }: { report: Report }) {
   const [round, setRound] = useState(0) // one more for every reset: the blocks start again
   return (
@@ -40,7 +42,8 @@ function Block({ start, report }: { start: WhatIfBlock; report: Report }) {
   // A new build of the same report has a new time, and may have a new value: ask again.
   const { data, error, last } = useJson<WhatIfBlock>(settled, report.computed_at ?? '')
   const answer = url === settled ? data : null
-  const problem = url === settled ? error : null
+  const isRebuilt = answer !== null && answer.value_text !== start.value_text // another window refreshed this report
+  const problem = isRebuilt ? REBUILT : url === settled ? error : null
   // Until the answer is there, the old words stay, greyed out. So nothing jumps.
   const shown = hasMoved ? (answer ?? last ?? start) : start
   const id = `what-if-${start.name}`
@@ -54,8 +57,8 @@ function Block({ start, report }: { start: WhatIfBlock; report: Report }) {
         <>
           {start.caution && <Note>{start.caution}</Note>}
           <Strip block={start} low={low} high={high} />
-          <Slider label={start.low_label} value={low} onChange={(value) => setLow(Math.min(value, high))} />
-          <Slider label={start.high_label} value={high} onChange={(value) => setHigh(Math.max(value, low))} />
+          <Slider about={id} label={start.low_label} value={low} onChange={(value) => setLow(Math.min(value, high))} />
+          <Slider about={id} label={start.high_label} value={high} onChange={(value) => setHigh(Math.max(value, low))} />
           <output className="answer" aria-busy={hasMoved && !answer && !problem}>
             {problem ? (
               <span className="problem">{problem}</span>
@@ -104,11 +107,18 @@ function Strip({ block, low, high }: { block: WhatIfBlock; low: number; high: nu
   )
 }
 
-function Slider({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+interface SliderProps {
+  about: string // id of the heading that says which check this is
+  label: string
+  value: number
+  onChange: (value: number) => void
+}
+
+function Slider({ about, label, value, onChange }: SliderProps) {
   return (
     <label className="slider">
       <span>{label}</span>
-      <b>{value.toFixed(2)}</b>
+      <b aria-hidden="true">{value.toFixed(2)}</b>
       <input
         type="range"
         min={0}
@@ -116,6 +126,7 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
         step={0.01}
         value={value}
         aria-valuetext={value.toFixed(2)}
+        aria-describedby={about}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </label>

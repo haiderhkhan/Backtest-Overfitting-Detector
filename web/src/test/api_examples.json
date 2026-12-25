@@ -1880,7 +1880,7 @@
    ],
    "best": 1.23,
    "best_text": "Highest Sharpe: 1.23 annualized",
-   "missing_text": "1 of 5 trials had no Sharpe, so they are not in the chart.",
+   "missing_text": "Trials without a Sharpe: 1 of 5.",
    "message": null
   },
   "trials": [

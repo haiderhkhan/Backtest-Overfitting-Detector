@@ -34,7 +34,7 @@ def test_every_trial_is_in_a_bin_and_there_are_never_too_many(sharpes):
     assert best["start"] <= max(sharpes) + 1e-9 and max(sharpes) < best["end"] + 1e-9 and best["count"] >= 1
 
 
-@pytest.mark.parametrize("sharpes", [[0.34], [0.34] * 5, [0.0], [-0.34]])
+@pytest.mark.parametrize("sharpes", [[0.34], [0.34] * 5, [0.0], [-0.34], [0.5, 0.5000000000000001]])
 def test_one_trial_or_all_the_same_is_one_bin(sharpes):
     (only,) = sharpe_bins(sharpes)
     assert only["count"] == len(sharpes) and only["best"]
@@ -50,16 +50,16 @@ def test_the_highest_sharpe_is_marked_with_its_unit():
     chart = sharpe_histogram(_trials([0.1, 1.234, -0.5]))
     assert (chart["unit"], chart["best"], chart["best_text"]) == (
         "annualized", 1.234, "Highest Sharpe: 1.23 annualized")
-    assert chart["missing_text"] == "All 3 trials have a Sharpe, so none is left out." and chart["message"] is None
+    assert chart["missing_text"] == "Trials without a Sharpe: 0 of 3." and chart["message"] is None
     assert sharpe_histogram(_trials([0.1], "per_period"))["unit"] == "per_period"  # taken from the log
 
 
 def test_missing_sharpes_are_counted_never_drawn_as_zero():
     chart = sharpe_histogram(_trials([0.5, None, math.nan, math.inf]))
     assert sum(b["count"] for b in chart["bins"]) == 1 and chart["best"] == 0.5
-    assert chart["missing_text"] == "3 of 4 trials had no Sharpe, so they are not in the chart."
+    assert chart["missing_text"] == "Trials without a Sharpe: 3 of 4."
     nothing = sharpe_histogram(_trials([None, None]))
-    assert nothing["bins"] == [] and "No trial" in nothing["message"] and nothing["missing_text"].startswith("2 of 2")
+    assert nothing["bins"] == [] and "No trial" in nothing["message"] and nothing["missing_text"].endswith("2 of 2.")
 
 
 def test_mixed_units_give_a_message_and_no_chart():
@@ -73,5 +73,5 @@ def test_the_route_counts_every_trial_of_the_tag(client, db):
     _sql(db, "UPDATE trials SET sharpe_ratio = 9e999 WHERE params LIKE '%99%'")
     ledger = _get(client, f"/api/ledger?tag={NEW}")
     chart = ledger["histogram"]
-    assert sum(b["count"] for b in chart["bins"]) == 3 and chart["missing_text"].startswith("1 of 4")
+    assert sum(b["count"] for b in chart["bins"]) == 3 and chart["missing_text"].endswith("1 of 4.")
     assert chart["best"] == max(t["sharpe_ratio"] for t in ledger["trials"] if t["sharpe_ratio"] is not None)

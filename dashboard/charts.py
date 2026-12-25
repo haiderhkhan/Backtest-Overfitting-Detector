@@ -55,11 +55,12 @@ def lambda_bins(lambdas: list[float], width: float = LAMBDA_BIN_WIDTH) -> list[d
 
 MAX_SHARPE_BINS = 20  # one more when both ends stick out over a round number
 ONE_VALUE_WIDTH = 0.1  # when every Sharpe is the same there is no spread to divide
+SAME = 1e-8  # a smaller spread is only rounding noise
 
 
 def _round_width(spread: float) -> float:
     """The smallest of 1, 2 or 5 times a power of ten that needs at most MAX_SHARPE_BINS bins."""
-    if spread <= 0:
+    if spread < SAME:
         return ONE_VALUE_WIDTH
     least = spread / MAX_SHARPE_BINS
     power = 10.0 ** math.floor(math.log10(least))

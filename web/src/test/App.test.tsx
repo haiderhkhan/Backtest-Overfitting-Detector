@@ -44,6 +44,7 @@ const LIVE: [string, unknown][] = [
   [`/api/report?source=live&tag=${OLDER}`, missingValue],
   ['/api/report?source=live', live],
   ['/api/ledger', ledger],
+  ['/api/what-if?source=live&check=decay_ratio', { ...live.view.what_if[2], line: whatIf.line }],
   ['/api/what-if', whatIf],
 ]
 const NO_DB: [string, unknown][] = [
@@ -309,6 +310,7 @@ test('the sliders start at the cutoffs of the report, and nothing is asked befor
   expect(slider(block(/DSR/), /Green/)).toHaveValue(String(dsr.green))
   expect(slider(block(/DSR/), /Yellow/)).toHaveValue(String(dsr.yellow))
   expect(slider(block(/PBO/), /Green/)).toHaveValue(String(pbo.green))
+  expect(slider(block(/PBO/), /Green/)).toHaveAccessibleDescription(/PBO/) // three sliders have the same label
   expect(screen.getAllByText('These are the report’s own cutoffs.')).toHaveLength(3)
   expect(screen.getByText(/What-if only. The verdict above does not change./)).toBeVisible()
   await new Promise((r) => setTimeout(r, 300))
@@ -354,7 +356,10 @@ test('a drag is one request, and the verdict, the cards and the other blocks sta
   const banner = await screen.findByRole('region', { name: 'FAIL' })
   const cards = screen.getByRole('region', { name: 'The three checks' })
   const before = [banner.innerHTML, cards.innerHTML, block(/PBO/).innerHTML]
-  for (const to of [0.4, 0.3, 0.2, 0.1, 0]) move(slider(block(/DSR/), /Yellow/), to)
+  for (const to of [0.4, 0.3, 0.2, 0.1, 0]) {
+    move(slider(block(/DSR/), /Yellow/), to)
+    await new Promise((r) => setTimeout(r, 40)) // a hand is not instant
+  }
   expect(await within(block(/DSR/)).findByText(whatIf.line!)).toBeVisible()
   expect(whatIf.line).toBe('with your cutoffs this would read: PASS')
   expect(whatIfs(asked)).toEqual([`/api/what-if?source=live&check=dsr&low=0&high=0.95&tag=${NEWEST}`])
@@ -397,6 +402,15 @@ test('a late what-if answer for old cutoffs is thrown away', async () => {
   await act(async () => finish({ ...whatIf, line: 'an old answer' }))
   expect(screen.queryByText('an old answer')).not.toBeInTheDocument()
   expect(within(block(/DSR/)).getByText(whatIf.line!)).toBeVisible()
+})
+
+test('says so when the server has a newer report than the one on screen', async () => {
+  serve([['/api/what-if', { ...whatIf, value_text: '0.6200' }], ...LIVE])
+  render(<App />)
+  await screen.findByRole('region', { name: 'FAIL' })
+  move(slider(block(/DSR/), /Yellow/), 0.1)
+  expect(await within(block(/DSR/)).findByText(/built again after you opened it/)).toBeVisible()
+  expect(screen.queryByText(whatIf.line!)).not.toBeInTheDocument() // a grade for a number nobody sees
 })
 
 test('a refused what-if shows the reason in its own block only', async () => {
@@ -605,7 +619,7 @@ test('the ledger draws the Sharpe of every trial, marks the best one and counts 
   expect(chart.querySelectorAll('.recharts-bar-rectangle path')).toHaveLength(4) // 0.41, 1.23, -0.87 and 0.9
   expect(chart.querySelectorAll('.recharts-reference-line')).toHaveLength(1)
   expect(panel).toHaveTextContent('The best of many tries looks good partly by luck.')
-  expect(panel).toHaveTextContent('1 of 5 trials had no Sharpe')
+  expect(panel).toHaveTextContent('Trials without a Sharpe: 1 of 5.')
   await userEvent.click(within(panel).getByText('The same chart as a table'))
   const rows = within(within(panel).getByRole('region', { name: 'Number of trials per Sharpe range' })).getAllByRole('row')
   expect(rows).toHaveLength(1 + ledger.histogram.bins.length)

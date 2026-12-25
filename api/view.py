@@ -130,9 +130,7 @@ def sharpe_histogram(trials: pd.DataFrame) -> dict:
     if trials.empty:
         return {**chart, "message": "There are no trials to draw."}
     drawable = trials[np.isfinite(trials["sharpe_ratio"].astype(float))]
-    missing = len(trials) - len(drawable)
-    chart["missing_text"] = (f"{missing} of {len(trials)} trials had no Sharpe, so they are not in the chart." if missing
-                             else f"All {len(trials)} trials have a Sharpe, so none is left out.")
+    chart["missing_text"] = f"Trials without a Sharpe: {len(trials) - len(drawable)} of {len(trials)}."
     if drawable.empty:
         return {**chart, "message": "No trial under this tag has a Sharpe, so there is no chart."}
     units = sorted(drawable["sharpe_basis"].unique())
