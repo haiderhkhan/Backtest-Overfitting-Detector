@@ -8,10 +8,15 @@ Blunt list of why every result from `examples/real_psx_run.py` is an
    or collapsed are not in it. Backtesting only the survivors inflates
    returns and hides drawdowns. The psxdata API has no point-in-time index
    membership, so this cannot be fixed with this data source alone.
-2. **No transaction costs, slippage or borrow cost.** The engine trades at
-   the weekly close for free. Weekly rebalancing of a long-short book on
-   PSX would in reality cost tens of basis points per turn. Short-lookback,
-   short-holding configs are the most flattered by this.
+2. **Trading costs are a rough flat estimate, not realistic.** The engine
+   charges one flat rate, `cost_bps`, on every buy and sell when its picks
+   change: 25 or 50 basis points (0.25% or 0.50%) in the newer sweeps (v3,
+   v4, v5), nothing in the first sweep (v1) or in half of the second (v2).
+   Those rates are guesses; real PSX costs differ by broker and by stock.
+   Slippage, borrow cost and market impact are still left out, and so are
+   the small trades that reset the weights after prices move. Every trade
+   fills at the weekly close. Short-lookback, short-holding configs trade
+   the most, so they are the most flattered by this.
 3. **PSX liquidity.** Many names trade thinly. The stale-price warnings in
    `data/returns.py` are the symptom; the disease is that fills at the
    printed close are fiction for illiquid stocks, and equal-weighting a

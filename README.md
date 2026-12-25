@@ -51,7 +51,7 @@ You tested 200 versions of a momentum strategy. One of them posted a Sharpe rati
 ```
 ┌───────────────────────────────────────────────────────────┐
 │                     BACKTEST ENGINE                         │
-│              (weekly log returns · not built yet)           │
+│              (weekly log returns · engine/)                 │
 └───────────────────────────┬───────────────────────────────┘
                              │
                       📒 trial_log.py
