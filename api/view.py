@@ -91,6 +91,7 @@ def what_if(name: str, report: dict, low_high: tuple[float, float] | None = None
         "name": name,
         "title": f.metric_title(name),
         "reason": reason,  # set when there is no number to compare with
+        "caution": None if reason else _no_diff_text(metric),  # so that a kind cutoff never reads as an all-clear
         "value_text": f.format_value(value, 4) + beyond,  # finer than a slider step, so it never looks on the line
         "marker": None if value is None else min(max(value, 0.0), 1.0),  # a number off the strip sits at its edge
         "zones": [{"grade": g, "word": f.grade_word(g)} for g in zones],  # from left to right
@@ -186,12 +187,16 @@ def _dsr(metric: dict) -> dict:
     }
 
 
+def _no_diff_text(metric: dict) -> str | None:
+    return f.NO_DIFF_EXPLAINED if metric.get("diagnosis") == "no_differentiation" else None
+
+
 def _pbo(metric: dict) -> dict:
     details, diagnosis = metric.get("details") or {}, metric.get("diagnosis")
     can_show = f.card_model("pbo", metric)["reason"] is None  # else the card's reason stands alone
     return {
         "diagnosis": diagnosis,
-        "no_diff_text": f.NO_DIFF_EXPLAINED if diagnosis == "no_differentiation" else None,
+        "no_diff_text": _no_diff_text(metric),
         "sentence": f.pbo_worse_sentence(details) if can_show else None,
         "bins": lambda_bins(details.get("lambdas") or []) if can_show else [],
         "bound_caption": f.lambda_bound_caption(details.get("num_strategies")) if can_show else None,

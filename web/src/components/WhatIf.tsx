@@ -52,6 +52,7 @@ function Block({ start, report }: { start: WhatIfBlock; report: Report }) {
         <Note>{start.reason}</Note>
       ) : (
         <>
+          {start.caution && <Note>{start.caution}</Note>}
           <Strip block={start} low={low} high={high} />
           <Slider label={start.low_label} value={low} onChange={(value) => setLow(Math.min(value, high))} />
           <Slider label={start.high_label} value={high} onChange={(value) => setHigh(Math.max(value, low))} />

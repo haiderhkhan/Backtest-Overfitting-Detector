@@ -78,6 +78,7 @@ class WhatIf(Shape):
     name: str
     title: str
     reason: str | None  # why there is nothing to compare, if so
+    caution: str | None  # always shown, whatever the cutoffs say
     value_text: str
     marker: float | None  # where the number sits on the 0 to 1 strip
     zones: list[Zone]  # from left to right

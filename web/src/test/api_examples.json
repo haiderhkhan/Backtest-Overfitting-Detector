@@ -269,6 +269,7 @@
      "name": "dsr",
      "title": "Deflated Sharpe Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.0110",
      "marker": 0.01103503017820763,
      "zones": [
@@ -296,6 +297,7 @@
      "name": "pbo",
      "title": "Probability of Backtest Overfitting",
      "reason": null,
+     "caution": "The strategies behave too alike for PBO to tell them apart. Treat this as no evidence, not as safe.",
      "value_text": "0.4927",
      "marker": 0.4926961926961927,
      "zones": [
@@ -323,6 +325,7 @@
      "name": "decay_ratio",
      "title": "Walk-Forward Decay Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.6333",
      "marker": 0.6333490264822499,
      "zones": [
@@ -847,6 +850,7 @@
      "name": "dsr",
      "title": "Deflated Sharpe Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.9900",
      "marker": 0.99,
      "zones": [
@@ -874,6 +878,7 @@
      "name": "pbo",
      "title": "Probability of Backtest Overfitting",
      "reason": null,
+     "caution": null,
      "value_text": "0.0500",
      "marker": 0.05,
      "zones": [
@@ -901,6 +906,7 @@
      "name": "decay_ratio",
      "title": "Walk-Forward Decay Ratio",
      "reason": "No number in the report (null or NaN), so there is no grade.",
+     "caution": null,
      "value_text": "n/a",
      "marker": null,
      "zones": [
@@ -1287,6 +1293,7 @@
      "name": "dsr",
      "title": "Deflated Sharpe Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.0110",
      "marker": 0.01103503017820763,
      "zones": [
@@ -1314,6 +1321,7 @@
      "name": "pbo",
      "title": "Probability of Backtest Overfitting",
      "reason": null,
+     "caution": "The strategies behave too alike for PBO to tell them apart. Treat this as no evidence, not as safe.",
      "value_text": "0.4927",
      "marker": 0.4926961926961927,
      "zones": [
@@ -1341,6 +1349,7 @@
      "name": "decay_ratio",
      "title": "Walk-Forward Decay Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.6333",
      "marker": 0.6333490264822499,
      "zones": [
@@ -1749,6 +1758,7 @@
   "name": "dsr",
   "title": "Deflated Sharpe Ratio",
   "reason": null,
+  "caution": null,
   "value_text": "0.0110",
   "marker": 0.01103503017820763,
   "zones": [
@@ -2211,6 +2221,7 @@
      "name": "dsr",
      "title": "Deflated Sharpe Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.0110",
      "marker": 0.01103503017820763,
      "zones": [
@@ -2238,6 +2249,7 @@
      "name": "pbo",
      "title": "Probability of Backtest Overfitting",
      "reason": null,
+     "caution": "The strategies behave too alike for PBO to tell them apart. Treat this as no evidence, not as safe.",
      "value_text": "0.4927",
      "marker": 0.4926961926961927,
      "zones": [
@@ -2265,6 +2277,7 @@
      "name": "decay_ratio",
      "title": "Walk-Forward Decay Ratio",
      "reason": null,
+     "caution": null,
      "value_text": "0.6333",
      "marker": 0.6333490264822499,
      "zones": [

@@ -162,6 +162,7 @@ test('strategies that are too alike get a neutral card, never a pass or a fail',
   const box = await card(/real winner/)
   expect(box).toHaveClass('unknown')
   expect(within(box).queryByText(/^(PASS|FAIL)$/)).not.toBeInTheDocument()
+  expect(block(/PBO/)).toHaveTextContent('Treat this as no evidence, not as safe.') // next to the sliders too
   expect(await openTab('PBO')).toHaveTextContent('Treat this as no evidence, not as safe.')
 })
 

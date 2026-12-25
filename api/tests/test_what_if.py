@@ -66,6 +66,12 @@ def test_moved_cutoffs_give_the_expected_word(name, cutoffs, word):
     assert view.what_if(name, _report(), cutoffs)["line"] == READS + word
 
 
+def test_strategies_too_alike_keep_their_caution_even_when_the_cutoffs_say_pass():
+    block = view.what_if("pbo", _report(pbo=0.5), (0.8, 0.9))
+    assert block["line"] == READS + "PASS" and block["caution"] == f.NO_DIFF_EXPLAINED
+    assert [view.what_if(n, _report())["caution"] for n in view.METRICS] == [None] * 3
+
+
 @pytest.mark.parametrize("report, name", [(_report(decay=None), "decay_ratio"), (_report(pbo=float("nan")), "pbo"),
                                           (_report(num_strategies=1), "pbo")])
 def test_a_check_without_a_number_gives_the_reason_of_its_card(report, name):

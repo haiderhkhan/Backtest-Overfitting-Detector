@@ -56,6 +56,7 @@ export interface WhatIfBlock {
   name: string
   title: string
   reason: string | null // why there is nothing to compare, if so
+  caution: string | null // always shown, whatever the cutoffs say
   value_text: string
   marker: number | null // where the number sits on the 0 to 1 strip
   zones: { grade: string; word: string }[] // from left to right
